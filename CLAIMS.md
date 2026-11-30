@@ -69,7 +69,7 @@ fewest wrong ones.
 
 **S3 · It still answers most.** The Ministry keeps an answer on more than half of the questions.
 
-**S4 · Right when it speaks.** Answers the Ministry keeps are right at least 10 points more often than the answers of the best mixture.
+**S4 · It scores more when mistakes count.** Counting one point for a right answer and taking one away for a wrong one, the Ministry scores at least 5 points in a hundred questions more than the best mixture.
 
 **S5 · The second round earns its keep.** Answers kept in the second round are right at least 60 times in 100, and the lead changes a wrong answer to the right one at least as often as a right one to a wrong one.
 
@@ -86,7 +86,10 @@ How each is counted:
 - **S1.** A point is one question in a hundred of the sitting.
 - **S2.** The Ministry's wrong answers are the kept answers that are wrong. A flagged question hands over nothing.
 - **S3.** Without this, S2 could be passed by keeping nothing.
-- **S4.** The kept answers' share that is right, against the best mixture's right answers over all the questions.
+- **S4.** The marking of an exam where a wrong answer costs a mark: right answers minus wrong answers handed over.
+  Saying "I can't tell" neither earns nor costs. The Ministry's score is counted on what it keeps; each mixture's on
+  what it hands over. "The best mixture" is the one with the highest score. A mixture wins this only when wrong
+  answers are nearly free, so the page also says, from the run, how cheap a wrong answer must be for that.
 - **S5.** Counted on the questions that went to a second round. The lead "changes" when its pick in round 2 is not
   the rightness of its first answer: wrong to right, or right to wrong.
 - **S6.** The weighted vote is allowed to stay quiet too: it is given its own surest answers (the largest share of
@@ -96,8 +99,8 @@ How each is counted:
   or in round 2 (another house picked it).
 - **S8.** Counted by the sitting's own code (`bench/fresh.mjs`): fresh questions whose id is in the survey or in the
   dev sitting, and models whose fingerprint differs from the dev sitting's.
-- **Too few to rule on.** Under 100 questions, no claim is ruled on. S4 and S6 need 50 kept answers, S5 needs 20
-  answers kept in the second round, and S7 needs 20 planted answers.
+- **Too few to rule on.** Under 100 questions, no claim is ruled on. S6 needs 50 kept answers, S5 needs 20 answers
+  kept in the second round, and S7 needs 20 planted answers.
 
 ## What is not claimed
 

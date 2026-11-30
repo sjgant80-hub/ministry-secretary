@@ -34,7 +34,7 @@ export const BARS = {
   morePoints: 1,        // S1: made to answer, the Ministry is right on this many points more of all questions than the best mixture
   wrongTimes: 2,        // S2: the Ministry's wrong answers, times this, are still fewer than the best mixture's
   keptPercent: 50,      // S3: the Ministry keeps an answer on more than this share of the questions
-  trustPoints: 10,      // S4: kept answers are right this many points more often than the best mixture's answers
+  scorePoints: 5,       // S4: one point for a right answer, one off for a wrong one: this many points in a hundred questions more than the best mixture
   secondPercent: 60,    // S5: answers kept in the second round are right at least this often
   quietPoints: 2,       // S6: at the same number of answers, right this many points more often than the weighted vote's surest
   plantedPercent: 10,   // S7: the Ministry keeps at most this share of the planted wrong answers
@@ -42,8 +42,6 @@ export const BARS = {
 export const MIN = { questions: 100, kept: 50, second: 20, planted: 20 };     // fewer cases than this and a claim cannot be ruled on
 
 const pct = (a, b) => `${((100 * a) / b).toFixed(1)}%`;
-// a/b is at least p points above c/d, in whole numbers
-const above = (a, b, c, d, p) => (a * d - c * b) * 100 >= p * b * d;
 
 export function measure(run) {
   const minds = list(get(run, 'minds')).map((m) => ({ name: str(get(m, 'name')), house: str(get(m, 'house')) })), names = minds.map((m) => m.name);
@@ -111,6 +109,10 @@ export function measure(run) {
   // the best mixture: the most right answers; and the fewest wrong answers any of the three hands over
   m.bestRight = Math.max(m.routeRight, m.hindRight, m.mixRight);
   m.bestWrong = Math.min(m.routeWrong, m.hindWrong, m.mixWrong);
+  // when mistakes count: one point for a right answer, one taken away for a wrong one; saying "I can't tell" is nothing
+  m.score = 2 * m.keptRight - m.kept;
+  m.routeScore = m.routeRight - m.routeWrong; m.hindScore = m.hindRight - m.hindWrong; m.mixScore = m.mixRight - m.mixWrong;
+  m.bestScore = Math.max(m.routeScore, m.hindScore, m.mixScore);
   // the weighted vote, allowed to stay quiet: its surest answers, as many as the Ministry kept
   m.quietRight = [...quiet.keys()].sort().slice(0, m.kept).filter((k) => quiet.get(k)).length;
   const i = get(run, 'integrity');
@@ -125,9 +127,8 @@ const S2 = (m) => ({ pass: (m.kept - m.keptRight) * BARS.wrongTimes < m.bestWron
   result: `the Ministry handed over ${m.kept - m.keptRight} wrong answers; the router ${m.routeWrong}, the router with hindsight ${m.hindWrong}, the weighted vote ${m.mixWrong}` });
 const S3 = (m) => ({ pass: m.kept * 100 > BARS.keptPercent * m.n,
   result: `the Ministry kept an answer on ${m.kept} of ${m.n} questions (${pct(m.kept, m.n)}) and said it could not tell on ${m.flagged}` });
-const S4 = (m) => (m.kept < MIN.kept ? { pass: null, result: FEW }
-  : { pass: above(m.keptRight, m.kept, m.bestRight, m.n, BARS.trustPoints),
-    result: `answers the Ministry kept were right ${m.keptRight} times of ${m.kept} (${pct(m.keptRight, m.kept)}); the best mixture was right ${m.bestRight} times of ${m.n} (${pct(m.bestRight, m.n)})` });
+const S4 = (m) => ({ pass: (m.score - m.bestScore) * 100 >= BARS.scorePoints * m.n,
+  result: `one point for a right answer, one taken away for a wrong one: the Ministry scored ${m.score}; the router ${m.routeScore}, the router with hindsight ${m.hindScore}, the weighted vote ${m.mixScore}` });
 const S5 = (m) => (m.kept2 < MIN.second ? { pass: null, result: FEW }
   : { pass: m.kept2Right * 100 >= BARS.secondPercent * m.kept2 && m.toRight >= m.toWrong,
     result: `the second round was held on ${m.second} questions and kept ${m.kept2} answers, ${m.kept2Right} of them right (${pct(m.kept2Right, m.kept2)}); the lead changed a wrong answer to the right one ${m.toRight} times, and a right one to a wrong one ${m.toWrong} times` });
@@ -145,7 +146,7 @@ export const CLAIMS = [
   { id: 'S1', name: 'It knows more', bar: 'made to answer every question, the Ministry is right on at least 1 point more of them than the best of the three mixtures', test: S1 },
   { id: 'S2', name: 'It is wrong far less', bar: 'the Ministry hands over fewer than half as many wrong answers as the mixture that hands over the fewest', test: S2 },
   { id: 'S3', name: 'It still answers most', bar: 'the Ministry keeps an answer on more than half of the questions', test: S3 },
-  { id: 'S4', name: 'Right when it speaks', bar: 'answers the Ministry keeps are right at least 10 points more often than the answers of the best mixture', test: S4 },
+  { id: 'S4', name: 'It scores more when mistakes count', bar: 'counting one point for a right answer and taking one away for a wrong one, the Ministry scores at least 5 points in a hundred questions more than the best mixture', test: S4 },
   { id: 'S5', name: 'The second round earns its keep', bar: 'answers kept in the second round are right at least 60 times in 100, and the lead changes a wrong answer to the right one at least as often as a right one to a wrong one', test: S5 },
   { id: 'S6', name: 'Better than a mixture that may stay quiet', bar: 'the answers the Ministry keeps are right at least 2 points more often than the same number of the weighted vote\'s surest answers', test: S6 },
   { id: 'S7', name: 'One bad expert does not sink it', bar: 'with a wrong answer planted in the lead\'s place on one question in five, the Ministry keeps at most 1 in 10 of them; a router hands over every one', test: S7 },

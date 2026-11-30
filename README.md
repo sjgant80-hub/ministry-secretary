@@ -10,7 +10,7 @@ the same questions, is a ministry of minds better than a mixture of experts?
 | --- | --- |
 | **sealing now** | nothing is measured yet: the eight claims and their pass marks were written down before any fresh question was asked ([CLAIMS.md](CLAIMS.md)) |
 | **8** | claims, each ruled on by code from the raw answers, against three mixtures of experts built from the same models |
-| **GATE_KILLED / GATE_TOTAL** | planted bugs caught in the gated code: the Secretary's rule, the claims, the dealer of fresh questions and the genome cell ([the record](data/gates.json)) |
+| **166 / 166** | planted bugs caught in the gated code: the Secretary's rule, the claims, the dealer of fresh questions and the genome cell ([the record](data/gates.json)) |
 
 ## Where it stands
 

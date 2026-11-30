@@ -1,0 +1,38 @@
+{
+ "witness": "v0.6",
+ "total": 166,
+ "killed": 166,
+ "clean": true,
+ "files": {
+  "genome/cell.mjs": {
+   "total": 17,
+   "killed": 17,
+   "ignored": 0,
+   "clean": true
+  },
+  "src/claims.mjs": {
+   "total": 97,
+   "killed": 97,
+   "ignored": 0,
+   "clean": true
+  },
+  "src/fresh.mjs": {
+   "total": 18,
+   "killed": 18,
+   "ignored": 0,
+   "clean": true
+  },
+  "src/secretary.mjs": {
+   "total": 34,
+   "killed": 34,
+   "ignored": 0,
+   "clean": true
+  }
+ },
+ "nothingToMutate": {
+  "chamber/chamber.mjs": "the Chamber's rule, byte for byte (vendor/PROVENANCE.json); gated in ministry-chamber",
+  "vendor/constitution/law.mjs, exam.mjs": "the Constitution's law and its exam dealer, byte for byte (vendor/PROVENANCE.json); gated in ministry-constitution",
+  "genome/io.mjs, judge.mjs, lane.mjs, health.mjs, tombstone.mjs": "the estate genome's hook template, byte for byte; gated in estate-genome",
+  "vendor/house/**": "the house kit and its ship gate, byte for byte; gated in house-standard"
+ }
+}
