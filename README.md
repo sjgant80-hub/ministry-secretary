@@ -1,0 +1,54 @@
+**Live: https://sjgant80-hub.github.io/ministry-secretary/**
+
+# The Secretary
+
+A router asks one AI and trusts it. A ministry asks the room, lets the AIs check each other, and says so when it
+cannot tell. This is the third build of the Ministry of Minds, and its question is plain: with the same AI models and
+the same questions, is a ministry of minds better than a mixture of experts?
+
+| | |
+| --- | --- |
+| **sealing now** | nothing is measured yet: the eight claims and their pass marks were written down before any fresh question was asked ([CLAIMS.md](CLAIMS.md)) |
+| **8** | claims, each ruled on by code from the raw answers, against three mixtures of experts built from the same models |
+| **GATE_KILLED / GATE_TOTAL** | planted bugs caught in the gated code: the Secretary's rule, the claims, the dealer of fresh questions and the genome cell ([the record](data/gates.json)) |
+
+## Where it stands
+
+- **Written down:** the eight claims and exactly how each is counted. A claim that fails will stay on the page, in red.
+- **Built:** the rule ([src/secretary.mjs](src/secretary.mjs)). It runs in your browser on the live page: type what
+  four AIs of three houses say, and what each picks in the second round, and see what is kept.
+  - One AI leads: the one a router would pick. Every AI answers alone.
+  - The lead's answer is kept only when one more house gave it too.
+  - If not, the room is cross-examined: each AI sees the answers given (no names, no counts) and picks one, or says
+    "I can't tell". The pick is kept when the lead and one more house agree. Otherwise the question is flagged.
+- **The dev sitting (never a claim):** the first trial's 600 questions, heard again with a second round, to settle
+  the rule and the pass marks. Its numbers are at the end of [CLAIMS.md](CLAIMS.md).
+- **Not measured yet:** the sealed sitting on fresh questions.
+- **Not claimed:** anything about the mixture-of-experts layers inside one big model. The three mixtures here pick or
+  weigh whole models. Nor that agreement is truth: two houses can share a mistake, and those are counted.
+
+## Run it yourself
+
+```
+node --test test/*.test.mjs     # the tests, the page build, the house standard
+node scripts/make-page.mjs      # build index.html from page/ and the kernels
+node scripts/seal.mjs --check   # every sealed file still has the bytes the seal froze
+```
+
+<details><summary>How it is built</summary>
+
+Built from [the house standard](https://github.com/sjgant80-hub/house-standard): a crystal hero, receipts, a stack,
+a glass that runs on your device, and limits one click away. Claims are registered in [CLAIMS.md](CLAIMS.md) before
+the sealed sitting, a seal freezes everything that can change a result (the kernels, the claims, the copied-in law
+and Chamber rule, the room and its prompts, the sitting's own code, the survey), every kernel is mutation-gated, and
+the page works out every number again in your browser.
+
+The facts are the relations set of Hernandez et al., "Linearity of Relation Decoding in Transformer Language Models"
+(github.com/evandez/relations, MIT licence). It is not copied into this repository:
+`vendor/constitution/raw-manifest.json` names its commit and the SHA-256 of each file.
+
+</details>
+
+MIT licence (holder Simon Gant). Built by Kar. Supplied by [AI Native Solutions](https://www.ai-nativesolutions.com).
+
+Powered by the Konomi architecture, created by Thomas Frumkin.

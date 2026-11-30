@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Secretary</title>
+<meta name="description" content="A router asks one AI and trusts it. A ministry asks the room, lets the AIs check each other, and says so when it cannot tell. Every number is a sealed receipt you can work out again in your browser.">
+<meta name="theme-color" content="#02070c">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+/*HOUSE_CSS*/
+</style>
+</head>
+<body>
+<header class="hero" id="top">
+  <canvas id="crystal" role="img" aria-label="A crystal of 32 faces. Each lit face is one of this build's tests: cyan when it passed, red when it failed, gold while it is still being sealed."></canvas>
+  <div class="hero-shade"></div>
+  <div class="wrap">
+    <p class="eyebrow">AI Native Solutions · The Ministry of Minds · The Secretary</p>
+    <h1>A router asks one AI. <em>A ministry asks the room.</em></h1>
+    <p class="sub" id="subLine">That is the idea. It is not proved yet. The eight tests were written down before any fresh question was asked. You can try the room below.</p>
+    <div class="cta"><a class="btn primary" href="#glass">Try the room →</a><a class="btn ghost" href="#claims">See the eight tests</a></div>
+  </div>
+  <p class="facet" id="facet" aria-live="polite">Sealing now.</p>
+</header>
+
+<section class="pad" id="plain">
+  <div class="wrap">
+    <p class="kline reveal">In plain words</p>
+    <h2 class="claim reveal">One AI can be sure and wrong. <b>A room can catch it.</b></h2>
+    <div class="acts">
+      <div class="act reveal"><div class="n">WHAT IT IS</div><p>A way to get one answer from several AI models. One model leads. The others check it. An answer is kept only when the lead and one more house agree. If they cannot agree, it says so.</p></div>
+      <div class="act reveal"><div class="n">WHAT IS PROVED</div><p id="provedLine">Nothing yet. The rule is built and tested. The eight tests on fresh questions have not been run. A test that fails will stay here, in red.</p></div>
+      <div class="act reveal"><div class="n">START HERE</div><p>Try the room below. Type what each AI says, and what it picks in the second round. See what is kept. Then read the eight tests.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="pad alt" id="result">
+  <div class="wrap">
+    <p class="kline reveal">The result</p>
+    <h2 class="claim reveal">What was measured. <b>Every number worked out again here.</b></h2>
+    <div class="stats" id="receipts">Sealing now.</div>
+    <p class="reveal" id="readLine">When the sealed sitting is on file, this line says what its numbers mean.</p>
+    <p class="reveal" id="readMore">Until then, there is nothing to read here.</p>
+  </div>
+</section>
+
+<section class="pad" id="claims">
+  <div class="wrap">
+    <p class="kline reveal">The eight tests, written down first</p>
+    <h2 class="claim reveal">The pass marks were fixed <b>before any fresh question was asked.</b></h2>
+    <div class="stack reveal" id="claimStack">Sealing now.</div>
+    <details class="honest reveal"><summary>Each test and its pass mark, word for word</summary><div class="in" id="bars"></div></details>
+  </div>
+</section>
+
+<section class="pad alt" id="how">
+  <div class="wrap">
+    <p class="kline reveal">How it works</p>
+    <h2 class="claim reveal">Ask them apart. <b>Then let them check each other.</b></h2>
+    <div class="stack reveal">
+      <div class="srow"><div class="d">01</div><div class="nm"><b>Every AI answers alone</b><span>The same question goes to each one. None sees what the others say.</span></div></div>
+      <div class="srow"><div class="d">02</div><div class="nm"><b>One AI leads</b><span>It is the one that did best on that kind of question in an earlier test. A router would stop here, and hand over its answer.</span></div></div>
+      <div class="srow"><div class="d">03</div><div class="nm"><b>Two houses must agree</b><span>The lead's answer is kept only if one more house gave it too. A house is one family of AI. Copies of one model count once.</span></div></div>
+      <div class="srow"><div class="d">04</div><div class="nm"><b>If not, a second round</b><span>Every AI is shown the answers that were given, with no names and no counts. Each picks one, or says “I can't tell”.</span></div></div>
+      <div class="srow"><div class="d">05</div><div class="nm"><b>Kept, or flagged</b><span>If the lead and one more house now agree, the answer is kept. If not, the Ministry says it cannot tell.</span></div></div>
+      <div class="srow"><div class="d">06</div><div class="nm"><b>Then we try to break it</b><span>On one question in five, the lead's answer is swapped for a wrong one on purpose. A router would hand it over. We count how many the Ministry keeps.</span></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="pad proof" id="glass">
+  <div class="wrap">
+    <h2 class="hl reveal"><span class="a">Don't trust us.</span><br><span class="b">Try the room.</span></h2>
+    <p class="sub2 reveal">This is the same rule the tests use. It runs in your browser. Nothing you type leaves this page.</p>
+    <div class="glass reveal" style="text-align:left"><h3>Four AIs, three houses. Mind 3 leads.</h3>
+      <div class="row"><button id="caseOnce" class="btn ghost" type="button">They agree at once</button><button id="caseTurn" class="btn ghost" type="button">The lead changes its mind</button><button id="caseSplit" class="btn ghost" type="button">They cannot agree</button><button id="casePlant" class="btn ghost" type="button">A planted wrong answer</button></div>
+      <p class="hint">First round: what each AI says, alone.</p>
+      <div class="row"><label for="m1a">Mind 1 · house A<input id="m1a" value="Lyon" autocomplete="off"></label><label for="m2a">Mind 2 · house A<input id="m2a" value="Lyon" autocomplete="off"></label><label for="m3a">Mind 3 · house B · leads<input id="m3a" value="Rome" autocomplete="off"></label><label for="m4a">Mind 4 · house C<input id="m4a" value="Paris" autocomplete="off"></label></div>
+      <p class="hint">Second round: what each AI picks from the list.</p>
+      <div class="row"><label for="m1b">Mind 1 picks<input id="m1b" value="Paris" autocomplete="off"></label><label for="m2b">Mind 2 picks<input id="m2b" value="Paris" autocomplete="off"></label><label for="m3b">Mind 3 picks<input id="m3b" value="Paris" autocomplete="off"></label><label for="m4b">Mind 4 picks<input id="m4b" value="Paris" autocomplete="off"></label></div>
+      <div class="row" style="margin-top:14px"><button id="hear" class="btn primary" type="button">Hear them</button></div>
+      <p class="out" id="hearOut" aria-live="polite">Press the button.</p></div>
+    <div class="glass reveal" style="text-align:left"><h3>Judge the sealed sitting in this tab</h3><p class="hint">Your browser reads every answer of the sitting and rules on each test with the same code we use.</p><div class="row"><button id="rejudge" class="btn primary" type="button">Judge it again</button></div><p class="out" id="rejudgeOut" aria-live="polite">Press the button.</p></div>
+    <details class="honest reveal"><summary>What this does and does not claim</summary><div class="in">
+      <p><b>Nothing is claimed early.</b> A test with no sitting behind it says “sealing now”. A failed test stays on this page, in red.</p>
+      <p><b>Three houses, one laptop.</b> Five AI models of three houses, all small enough to run on one laptop. Two of the houses are from one maker. A bigger model was too slow here to sit hundreds of questions.</p>
+      <p><b>Short facts only.</b> Questions with one right answer. Not advice, not long writing, not opinions.</p>
+      <p><b>The mixtures are built from the same models.</b> Each one picks or weighs whole AI models. This does not test the mixture-of-experts layers inside one big model.</p>
+      <p><b>It costs more.</b> The Ministry asks every AI, and some questions twice. A router asks one AI once.</p>
+      <p><b>Agreement can still be wrong.</b> Two houses can share a mistake. Kept answers that were wrong are counted and shown.</p>
+      <p><b>The rule was settled on old questions.</b> The rule and the pass marks were set on the first trial's questions. The tests use fresh ones, asked after the seal.</p></div></details>
+    <details class="honest reveal"><summary>What it is for, and for whom</summary><div class="in">
+      <p><b>If it passes.</b> You can run several small AI models you own, and trust what they agree on. What they flag goes to a person.</p>
+      <p><b>If it fails.</b> Nothing is built on it. The failed test stays here, in red.</p>
+      <p><b>For whoever carries the risk.</b> The cost of AI is a wrong answer handed over as fact. This counts those, and shows how many a second opinion stops.</p>
+      <p><b>For the technology lead.</b> Open code and five local models. Every answer is published, and your browser can rule on it again.</p>
+      <p><b>The law behind it.</b> The Secretary is the third build of the Ministry of Minds, after <a href="https://sjgant80-hub.github.io/ministry-constitution/">the Constitution</a> and <a href="https://sjgant80-hub.github.io/ministry-chamber/">the Chamber</a>. It reads every answer by their rules, copied in and unchanged.</p>
+      <p>Supplied by <a href="https://www.ai-nativesolutions.com">AI Native Solutions</a>; support is agreed per deployment, in each deployment's agreement.</p></div></details>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap frow">
+    <div><div class="brand">The Secretary</div><div class="fnote">Built by Kar · MIT licence (holder Simon Gant) · supplied by <a href="https://www.ai-nativesolutions.com">AI Native Solutions</a><br>Powered by the Konomi architecture, created by Thomas Frumkin.</div></div>
+    <div class="taglist"><span>›</span> AI you own. Proof you can run again.<br><span>›</span> Checked, or thrown away. Shown either way.</div>
+  </div>
+</footer>
+<script type="module">
+/*KERNELS*/
+
+/*APP*/
+</script>
+</body>
+</html>

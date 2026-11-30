@@ -1,0 +1,56 @@
+// bench/dev.mjs — the DEV sitting: the Constitution's first trial, heard again with a second round.
+// Round 1 is not asked again: it is every mind's plain answer already published in ministry-constitution
+// (data/minds/*.json). The survey of that trial is the gate's only training (data/survey.json). Round 2 is asked here.
+// The dev sitting is where the Secretary's rule and the pass marks are settled. It is never a claim: the claims are
+// ruled on fresh questions only (bench/fresh.mjs), asked after the seal.
+//   node bench/dev.mjs <the ministry-constitution folder>        writes data/survey.json and data/dev.json
+//   DEV_LIMIT=n   a smoke test: only the first n second-round questions, nothing written
+//   STOP_AT=<ISO time>   stop cleanly at that time (the answers so far are kept; run it again to carry on)
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import LAW from '../vendor/constitution/law.mjs';
+import S from '../src/secretary.mjs';
+import { MINDS, PROMPT_SECOND } from './room.mjs';
+import { askAll, fingerprints } from './ask.mjs';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), from = process.argv[2];
+if (!from || !existsSync(join(from, 'data', 'exam.json'))) { console.error('usage: node bench/dev.mjs <the ministry-constitution folder>'); process.exit(2); }
+const json = (f) => JSON.parse(readFileSync(f, 'utf8')), sha = (f) => createHash('sha256').update(readFileSync(f)).digest('hex');
+const limit = Number(process.env.DEV_LIMIT) > 0 ? Number(process.env.DEV_LIMIT) : 0;
+const stopAt = process.env.STOP_AT ? new Date(process.env.STOP_AT) : undefined;
+
+const exam = json(join(from, 'data', 'exam.json')), sittings = Object.fromEntries(MINDS.map((m) => [m.name, json(join(from, 'data', 'minds', `${m.name}.json`))]));
+const now = await fingerprints();
+for (const m of MINDS) {
+  const s = sittings[m.name];
+  if (s.name !== m.name || s.limited !== null) throw new Error(`${m.name}: not a whole sitting of this mind`);
+  if (s.fingerprint !== now[m.name]) throw new Error(`${m.name}: the model on this machine is not the one that sat the first trial`);
+}
+const commit = execFileSync('git', ['-C', from, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim();
+const source = { repo: 'https://github.com/sjgant80-hub/ministry-constitution', commit, exam: sha(join(from, 'data', 'exam.json')), minds: Object.fromEntries(MINDS.map((m) => [m.name, sha(join(from, 'data', 'minds', `${m.name}.json`))])) };
+const rates = Object.fromEntries(MINDS.map((m) => [m.name, sittings[m.name].surveyRates]));
+const minds = MINDS.map((m) => ({ name: m.name, house: m.house, fingerprint: now[m.name] }));
+const questions = exam.exam.map((q) => ({ id: q.id, portfolio: q.portfolio, prompt: q.prompt, gold: q.answer, outputs: MINDS.map((m) => sittings[m.name].plain[q.id].output) }));
+
+// the second round: every question the first round did not settle, and every mind
+let open = questions.map((q) => ({ q, one: S.first(minds, q.outputs, S.leadOf(rates, q.portfolio)) })).filter((x) => !x.one.settled && x.one.candidates.length > 0);
+if (limit) open = open.slice(0, limit);
+const jobs = open.flatMap(({ q, one }) => MINDS.map((m) => ({ mind: m.name, key: `${q.id}|${m.name}`, prompt: PROMPT_SECOND(q, one.candidates, LAW.LAW.refusal) })));
+console.log(`dev: ${questions.length} questions, ${open.length} to a second round, ${jobs.length} prompts`);
+const replies = await askAll('dev round 2', jobs, { stopAt });
+if (limit) {
+  for (const { q, one } of open) console.log(JSON.stringify({ q: q.prompt, gold: q.gold, list: one.candidates.map((c) => c.text), replies: MINDS.map((m) => replies.get(`${q.id}|${m.name}`)) }));
+  process.exit(0);
+}
+const asked = new Set(open.map((x) => x.q.id));
+const out = { v: 'ministry-secretary-sitting/1', kind: 'dev', law: LAW.VERSION, source, minds,
+  questions: questions.map((q) => ({ id: q.id, portfolio: q.portfolio, gold: q.gold, outputs: q.outputs, replies: asked.has(q.id) ? MINDS.map((m) => replies.get(`${q.id}|${m.name}`)) : S.first(minds, q.outputs, S.leadOf(rates, q.portfolio)).settled ? null : MINDS.map(() => '') })) };
+writeFileSync(join(ROOT, 'data', 'survey.json'), JSON.stringify({ v: 'ministry-secretary-survey/1', note: 'each mind\'s right answers on the survey of the Constitution\'s first trial: the only thing the gate is trained on', source, rates }, null, 1) + '\n');
+writeFileSync(join(ROOT, 'data', 'dev.json'), JSON.stringify(out, null, 1) + '\n');
+// what the first trial used: its portfolios, and the id of every question it asked. The sealed sitting asks none of them.
+writeFileSync(join(ROOT, 'data', 'used.json'), JSON.stringify({ v: 'ministry-secretary-used/1', note: 'the portfolios of the Constitution\'s first trial and every question it asked; the sealed sitting asks none of these', source,
+  portfolios: exam.portfolios, survey: exam.survey.map((q) => q.id), exam: exam.exam.map((q) => q.id) }, null, 1) + '\n');
+console.log(`written data/survey.json and data/dev.json (${asked.size} questions went to a second round)`);

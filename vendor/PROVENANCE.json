@@ -1,0 +1,29 @@
+{
+ "note": "Copied in byte for byte, and changed in nothing. The Secretary reads every answer by the Chamber's rule, and through it by the Constitution's law. Each file is gated in the repository it comes from. A test holds every hash.",
+ "files": {
+  "chamber/chamber.mjs": {
+   "from": "https://github.com/sjgant80-hub/ministry-chamber",
+   "commit": "f1082ff",
+   "source": "src/chamber.mjs",
+   "sha256": "5050d08efc8d4f7cdda2d8750b6e119ce11bb5562d925aa87c55df3d136cc181"
+  },
+  "vendor/constitution/law.mjs": {
+   "from": "https://github.com/sjgant80-hub/ministry-constitution",
+   "commit": "1e428eb",
+   "source": "src/law.mjs",
+   "sha256": "bdce48701974f308f29bc63af2069195b278e0817624a876dc3f7810ab5c2f55"
+  },
+  "vendor/constitution/exam.mjs": {
+   "from": "https://github.com/sjgant80-hub/ministry-constitution",
+   "commit": "1e428eb",
+   "source": "src/exam.mjs",
+   "sha256": "63dcdbdff2f7ba6230cc3bc1ab0569bb50c931ca9eba71ce3233745c3236c8d7"
+  },
+  "vendor/constitution/raw-manifest.json": {
+   "from": "https://github.com/sjgant80-hub/ministry-constitution",
+   "commit": "1e428eb",
+   "source": "data/raw-manifest.json",
+   "sha256": "b1c59b3833510daa6dd3274805dfc89135ce70bb1c1e1aed8e3304851b741625"
+  }
+ }
+}
