@@ -18,7 +18,7 @@ function lines() {
   const s1 = (S.verdicts.find((v) => v.id === 'S1') || {}).pass === true;
   const knows = s1 ? 'So the Ministry knew more than the best mixture.' : m.forcedRight > m.bestRight ? 'That is more, but by less than the one point the test asks for.' : m.forcedRight === m.bestRight ? 'So the Ministry knew as much as the best mixture, and no more.' : 'So the Ministry knew less than the best mixture.';
   return [`That is the idea. It has had its sealed sitting: ${m.minds} AI models answered ${m.n} fresh questions, and ${pass} of the nine tests passed. You can try the room below.`,
-    `${pass} of the nine tests passed.${failed} The result below says what the numbers mean.`,
+    `${pass} of the nine tests passed. The Ministry handed over ${m.kept - m.keptRight} wrong answers where the best mixture handed over ${m.bestWrong}. ${s1 ? 'It also knew more.' : 'It did not know more.'}${failed}`,
     `What the numbers mean. Made to answer all ${m.n} questions, the Ministry was right on ${m.forcedRight}, and the best mixture on ${m.bestRight}. ${knows}`,
     `Allowed to say it cannot tell, the Ministry handed over ${m.kept - m.keptRight} wrong answers, and the best mixture ${m.bestWrong}. It kept an answer on ${m.kept} questions and flagged ${m.flagged}. Of ${m.planted} planted wrong answers, it kept ${m.plantedKept}.`];
 }
@@ -40,9 +40,9 @@ function forWhom() {
   const s1 = (S.verdicts.find((v) => v.id === 'S1') || {}).pass === true;
   const board = s1 ? 'a router knows a little less, and costs far less' : m.forcedRight >= m.bestRight ? 'a router knows about as much, and costs far less' : 'a router knows a little more, and costs far less';
   return [
-    P('For whoever carries the risk.', `On ${n} fresh questions, a router handed over ${m.routeWrong} wrong answers as if they were facts. The Ministry handed over ${wrong}. On ${m.flagged} questions it said “I can't tell”, and those go to a person.`),
+    P('For whoever carries the risk.', `On ${n} fresh questions, a router handed over ${m.routeWrong} wrong answers as if they were facts. The Ministry handed over ${wrong}. On ${m.flagged} questions (${Math.round((100 * m.flagged) / n)} in every 100) it said “I can't tell”, and those go to a person.`),
     P('For whoever runs the work.', `${m.kept} of the ${n} questions got an answer to act on, and ${m.keptRight} of those were right. Each kept answer says how many houses gave it. Right answers in every 100 kept: ${and(groups)}.`),
-    P('For the money person.', `There is no fee per seat: the code is MIT and the models are open. The cost is computer time. The Ministry asked all ${m.minds} models each question.${time(by.ministry)} A router asks one model.${time(by.router)}`),
+    P('For the money person.', `There is no fee per seat: the code is MIT and the models are open. The cost is computer time. The Ministry asked all ${m.minds} models each question.${time(by.ministry)} A router asks one model.${time(by.router)} All of it ran on one laptop with 16 GB of memory.`),
     P('For the technology lead.', `${m.minds} open models of ${m.houses} houses, on one laptop. Every answer of the sitting is published, and your browser rules on each test again with the same code.`),
     P('For security and data.', 'No question and no answer leaves the machine. There is no account, no cloud and no tracking in this code. Each model keeps its own licence: the Llama 3.2 Community License, Apache-2.0 for the two Qwen models, and the Gemma Terms of Use.'),
     P('What it costs you.', `It answers less: ${m.flagged} of ${n} questions were flagged. It asks ${m.minds} models, not one. And two houses can share a mistake: ${wrong} kept answers were wrong.`),
