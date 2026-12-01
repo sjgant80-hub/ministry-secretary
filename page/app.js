@@ -15,11 +15,41 @@ function lines() {
     'When the sealed sitting is on file, this line says what its numbers mean.', 'Until then, there is nothing to read here.'];
   const pass = S.verdicts.filter((v) => v.pass === true).length, fail = S.verdicts.filter((v) => v.pass === false).map((v) => v.id);
   const failed = fail.length ? ` ${and(fail)} failed, and ${fail.length === 1 ? 'it stays' : 'they stay'} here, in red.` : '';
-  const knows = m.forcedRight > m.bestRight ? 'So the Ministry knew more than the best mixture.' : m.forcedRight === m.bestRight ? 'So the Ministry knew as much as the best mixture, and no more.' : 'So the Ministry knew less than the best mixture.';
+  const s1 = (S.verdicts.find((v) => v.id === 'S1') || {}).pass === true;
+  const knows = s1 ? 'So the Ministry knew more than the best mixture.' : m.forcedRight > m.bestRight ? 'That is more, but by less than the one point the test asks for.' : m.forcedRight === m.bestRight ? 'So the Ministry knew as much as the best mixture, and no more.' : 'So the Ministry knew less than the best mixture.';
   return [`That is the idea. It has had its sealed sitting: ${m.minds} AI models answered ${m.n} fresh questions, and ${pass} of the nine tests passed. You can try the room below.`,
     `${pass} of the nine tests passed.${failed} The result below says what the numbers mean.`,
     `What the numbers mean. Made to answer all ${m.n} questions, the Ministry was right on ${m.forcedRight}, and the best mixture on ${m.bestRight}. ${knows}`,
     `Allowed to say it cannot tell, the Ministry handed over ${m.kept - m.keptRight} wrong answers, and the best mixture ${m.bestWrong}. It kept an answer on ${m.kept} questions and flagged ${m.flagged}. Of ${m.planted} planted wrong answers, it kept ${m.plantedKept}.`];
+}
+// What the sitting means for each person who has to decide. Every number is read from the run by the kernels.
+const HOUSES = ['', '', 'two', 'three', 'four', 'five', 'six'];
+function forWhom() {
+  const m = S.run ? CLAIMS.measure(S.run) : null, all = S.run ? SCORECARD.card(S.run) : null;
+  const P = (b, t) => `<p><b>${b}</b> ${esc(t)}</p>`;
+  if (!m || !all) return [P('If it passes.', 'You can run several small AI models you own, and trust what they agree on. What they flag goes to a person.'),
+    P('If it fails.', 'Nothing is built on it. The failed test stays here, in red.'),
+    P('For whoever carries the risk.', 'The cost of AI is a wrong answer handed over as fact. This counts those, and shows how many a second house stops.'),
+    P('For the technology lead.', 'Open code and six local models. Every answer is published, and your browser can rule on it again.')].join('');
+  const by = Object.fromEntries(all.map((x) => [x.id, x])), wrong = m.kept - m.keptRight, n = m.n;
+  const time = (x) => (x.seconds === null ? '' : ` That took about ${per(x.seconds, n)} seconds of model time a question.`);
+  const groups = m.keptBy.map((k, i) => (i >= 2 && k > 0 ? `${HOUSES[i] || i} houses ${Math.round((100 * m.rightBy[i]) / k)}` : null)).filter(Boolean);
+  // "worse" and "better" only when the gap is the two points test S6 asks for; a smaller gap is "about as well"
+  const gap = (m.keptRight - m.quietRight) * 100, mark = CLAIMS.BARS.quietPoints * m.kept;
+  const quiet = gap >= mark ? 'did worse' : gap <= -mark ? 'did better' : 'did about as well';
+  const s1 = (S.verdicts.find((v) => v.id === 'S1') || {}).pass === true;
+  const board = s1 ? 'a router knows a little less, and costs far less' : m.forcedRight >= m.bestRight ? 'a router knows about as much, and costs far less' : 'a router knows a little more, and costs far less';
+  return [
+    P('For whoever carries the risk.', `On ${n} fresh questions, a router handed over ${m.routeWrong} wrong answers as if they were facts. The Ministry handed over ${wrong}. On ${m.flagged} questions it said “I can't tell”, and those go to a person.`),
+    P('For whoever runs the work.', `${m.kept} of the ${n} questions got an answer to act on, and ${m.keptRight} of those were right. Each kept answer says how many houses gave it. Right answers in every 100 kept: ${and(groups)}.`),
+    P('For the money person.', `There is no fee per seat: the code is MIT and the models are open. The cost is computer time. The Ministry asked all ${m.minds} models each question.${time(by.ministry)} A router asks one model.${time(by.router)}`),
+    P('For the technology lead.', `${m.minds} open models of ${m.houses} houses, on one laptop. Every answer of the sitting is published, and your browser rules on each test again with the same code.`),
+    P('For security and data.', 'No question and no answer leaves the machine. There is no account, no cloud and no tracking in this code. Each model keeps its own licence: the Llama 3.2 Community License, Apache-2.0 for the two Qwen models, and the Gemma Terms of Use.'),
+    P('What it costs you.', `It answers less: ${m.flagged} of ${n} questions were flagged. It asks ${m.minds} models, not one. And two houses can share a mistake: ${wrong} kept answers were wrong.`),
+    P('What a simpler way does.', `A weighted vote of the same models, allowed to stay quiet, ${quiet}: ${m.quietRight} of its ${m.kept} surest answers were right, against the Ministry's ${m.keptRight}. Made to answer every question, the Ministry was right on ${m.forcedRight} and the best mixture on ${m.bestRight}.`),
+    P('The case for the board.', `If a wrong answer costs you more than no answer, ask the room and keep only what two houses say. If you must have an answer every time, ${board}.`),
+    P('How to roll it out.', 'Start with one kind of question where a wrong answer is costly. Run the models you already have, side by side. Send what is flagged to a person. Count the wrong answers for a month, as this page does.'),
+  ].join('');
 }
 // The scorecard: every way of answering, on every count, from the scorecard kernel (src/scorecard.mjs).
 const WAYS = { router: 'The router', hindsight: 'The router with hindsight', vote: 'The weighted vote', ministry: 'The Ministry', forced: 'The Ministry, made to answer' };
@@ -40,6 +70,7 @@ function render() {
   S.verdicts = CLAIMS.verdicts(S.run);
   const sc = scorecard();
   $('scoreLine').textContent = sc[0]; $('scoreLess').textContent = sc[1]; $('scoreAll').innerHTML = sc[2]; $('scoreFewer').innerHTML = sc[3];
+  $('forWhom').innerHTML = forWhom();
   [$('subLine').textContent, $('provedLine').textContent, $('readLine').textContent, $('readMore').textContent] = lines();
   const rc = CLAIMS.receipts(S.run);
   $('receipts').innerHTML = rc.length ? rc.map((r) => `<div class="stat reveal"><div class="n"><span class="was">${esc(r.was)}</span><span class="arrow">→</span><span class="now">${esc(r.now)}</span></div><div class="lab">${esc(r.label)}</div><a class="src" href="data/run.json">receipt: the recorded sitting ↗</a></div>`).join('') : `<div class="stat reveal"><div class="n"><span class="wait">—</span></div><div class="lab">The sealed sitting. No fresh question has been asked yet. ${SEALING}</div></div>`;

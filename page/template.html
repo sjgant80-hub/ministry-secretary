@@ -47,7 +47,7 @@
     <p class="reveal" id="scoreLess">It will say it twice: with the whole room, and without the newest house.</p>
     <details class="honest reveal"><summary>The scorecard: every way of counting, side by side</summary><div class="in">
       <p>Each way of answering gets the same questions. A router picks one AI and hands over its answer. The Ministry asks the room, and may say it cannot tell.</p>
-      <p>“Score” gives one point for a right answer and takes one away for a wrong one. The model time is what the laptop took, per question.</p>
+      <p>“Score” gives one point for a right answer and takes one away for a wrong one. The model time is what the laptop took, per question. The laptop was doing other work for part of the sitting, so read the times as rough.</p>
       <div class="stack" id="scoreAll">Sealing now.</div>
       <p>The same sitting, heard again without the newest house:</p>
       <div class="stack" id="scoreFewer">Sealing now.</div>
@@ -83,6 +83,15 @@
       <p id="triedLine">It was tried on the practice questions before the seal.</p>
       <p>So it was taken out before the seal. Once the AIs can see each other's answers, their agreement stops meaning much. The rule now uses only answers given alone.</p>
       <p>The practice questions are never a test. The record of that round is in <a href="data/tried.json">data/tried.json</a>, and every reply is in <a href="data/dev.json">data/dev.json</a>.</p></div></details>
+    <details class="honest reveal"><summary>How it is built, piece by piece</summary><div class="in">
+      <p><b>The rule.</b> One small file decides what is kept. It is the same code this page runs when you press the button.</p>
+      <p><b>The law it reads by.</b> How an answer is read, and what counts as two houses agreeing, come from the Constitution and the Chamber. Both are copied in, unchanged.</p>
+      <p><b>The tests.</b> A second file holds the nine tests and their pass marks. It rules on the raw answers. Nothing is marked by hand.</p>
+      <p><b>The scorecard.</b> A third file counts right answers, wrong answers, model calls and model time for every way of answering.</p>
+      <p><b>The dealer.</b> It picks the fresh questions and the planted wrong answers by rule, from a public set of facts. Nobody chooses them.</p>
+      <p><b>The seal.</b> Before any fresh question was asked, every file that could change a result was frozen in <a href="SEAL.json">SEAL.json</a>. The sitting will not start without it.</p>
+      <p><b>The gate.</b> Small bugs are planted in the code on purpose. A test has to catch every one. The count is in <a href="data/gates.json">the record</a>.</p>
+      <p><b>The models.</b> Six open AI models run on one laptop. No question and no answer is sent anywhere.</p></div></details>
   </div>
 </section>
 
@@ -107,10 +116,7 @@
       <p><b>Agreement can still be wrong.</b> Two houses can share a mistake. Kept answers that were wrong are counted and shown.</p>
       <p><b>The rule was settled on old questions.</b> The rule and the pass marks were set on the first trial's questions. A second round was tried there and taken out. The tests use fresh questions, asked after the seal.</p></div></details>
     <details class="honest reveal"><summary>What it is for, and for whom</summary><div class="in">
-      <p><b>If it passes.</b> You can run several small AI models you own, and trust what they agree on. What they flag goes to a person.</p>
-      <p><b>If it fails.</b> Nothing is built on it. The failed test stays here, in red.</p>
-      <p><b>For whoever carries the risk.</b> The cost of AI is a wrong answer handed over as fact. This counts those, and shows how many a second house stops.</p>
-      <p><b>For the technology lead.</b> Open code and six local models. Every answer is published, and your browser can rule on it again.</p>
+      <div id="forWhom">Sealing now.</div>
       <p><b>The law behind it.</b> The Secretary is the third build of the Ministry of Minds, after <a href="https://sjgant80-hub.github.io/ministry-constitution/">the Constitution</a> and <a href="https://sjgant80-hub.github.io/ministry-chamber/">the Chamber</a>. It reads every answer by their rules, copied in and unchanged.</p>
       <p>Supplied by <a href="https://www.ai-nativesolutions.com">AI Native Solutions</a>; support is agreed per deployment, in each deployment's agreement.</p></div></details>
   </div>
