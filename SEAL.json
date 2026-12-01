@@ -1,0 +1,22 @@
+{
+ "v": "ministry-secretary-seal/1",
+ "note": "every file that can change a result, frozen before the sealed run",
+ "files": {
+  "src/claims.mjs": "ef9dd23ef1574e322c8cc8e828f31a77091eef8f45a49be6c01137be2785396b",
+  "src/fresh.mjs": "5e3fd7cf8358ab6ac9414e656effba78b968a02ae147cbeae61cc3fa73057551",
+  "src/scorecard.mjs": "cdb6721a8121eadffb53bb30d4f31305f21e6507f3ab5a52bf6f61ceedeeb87d",
+  "src/secretary.mjs": "f76ade39cf1ebe450380bde9485aa9b49189aec729e0a16582c9e7ff610d8efd",
+  "CLAIMS.md": "f2a3773b64251ebc3c02afc3eb7295ca1590c52afcad79528dbf732758bb9118",
+  "chamber/chamber.mjs": "5050d08efc8d4f7cdda2d8750b6e119ce11bb5562d925aa87c55df3d136cc181",
+  "vendor/constitution/law.mjs": "bdce48701974f308f29bc63af2069195b278e0817624a876dc3f7810ab5c2f55",
+  "vendor/constitution/exam.mjs": "63dcdbdff2f7ba6230cc3bc1ab0569bb50c931ca9eba71ce3233745c3236c8d7",
+  "vendor/constitution/raw-manifest.json": "b1c59b3833510daa6dd3274805dfc89135ce70bb1c1e1aed8e3304851b741625",
+  "bench/room.mjs": "dabc0eb7fc5506ae9a81c6a920fcecd686495af3635dd6335ed66ef3850807a1",
+  "bench/ask.mjs": "6362c505e9cac4fbb79e7accf5a48f4df8c8acdf664ecaa62720128681175500",
+  "bench/fresh.mjs": "d9d279dcc170fd5467be386282e8e13b2be9af916ce4c4219fcc8f8dd1d596a1",
+  "data/survey.json": "ab307a897f0a78b24884fb4c53c99f672ddc6013a601727f23f340e8faf02776",
+  "data/used.json": "67da2e8d064670ce5ae478bc8d441bd7ff220b794ade2c7054f982f7d6bb472a",
+  "data/dev.json": "ba6750c3e9e2229b720e0e324d09636ed92de912a5321694d6239bd04ba5741c",
+  "data/late/gemma3-12b.json": "59d8bbe13352a770f169d0061798e31d1a09b82adff2c8a81a5d08ad2c9ef123"
+ }
+}
