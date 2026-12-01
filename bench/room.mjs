@@ -2,12 +2,16 @@
 // fresh questions are asked, and sealed with the kernels (scripts/seal.mjs). A change after the seal is a new run.
 //
 // A house is one set of weights. Fine-tunes of a model are of its house, and a house has one voice (the Chamber's rule).
+// Six minds, four houses, three makers (Meta, Alibaba, Google).
 export const MINDS = [
-  { name: 'llama3.2-1b', tag: 'llama3.2:1b', house: 'llama-3.2-1b' },
-  { name: 'triage-1b', tag: 'triage-1b:latest', house: 'llama-3.2-1b' },     // a fine-tune of Llama 3.2 1B, made on this machine
-  { name: 'review-1b', tag: 'review-1b:latest', house: 'llama-3.2-1b' },     // a fine-tune of Llama 3.2 1B, made on this machine
-  { name: 'qwen2.5-7b', tag: 'qwen2.5:7b', house: 'qwen-2.5-7b' },
-  { name: 'qwen2.5-14b', tag: 'qwen2.5:14b', house: 'qwen-2.5-14b' },
+  { name: 'llama3.2-1b', tag: 'llama3.2:1b', house: 'llama-3.2-1b', maker: 'Meta', licence: 'Llama 3.2 Community License' },
+  { name: 'triage-1b', tag: 'triage-1b:latest', house: 'llama-3.2-1b', maker: 'Meta', licence: 'a fine-tune of Llama 3.2 1B, made on this machine' },
+  { name: 'review-1b', tag: 'review-1b:latest', house: 'llama-3.2-1b', maker: 'Meta', licence: 'a fine-tune of Llama 3.2 1B, made on this machine' },
+  { name: 'qwen2.5-7b', tag: 'qwen2.5:7b', house: 'qwen-2.5-7b', maker: 'Alibaba', licence: 'Apache-2.0' },
+  { name: 'qwen2.5-14b', tag: 'qwen2.5:14b', house: 'qwen-2.5-14b', maker: 'Alibaba', licence: 'Apache-2.0' },
+  // the fourth house. It was not in the Constitution's first trial: it sits that trial's survey and questions in
+  // bench/late.mjs, with the same prompt and settings, before the dev sitting and before the seal.
+  { name: 'gemma3-12b', tag: 'gemma3:12b', house: 'gemma-3-12b', maker: 'Google', licence: 'Gemma Terms of Use' },
 ];
 // the settings of the Constitution's first trial, unchanged: the same question gets the same answer
 export const OPTIONS = { temperature: 0, seed: 7, num_ctx: 2048, num_predict: 16 };

@@ -1,0 +1,56 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
+import { MINDS, OPTIONS, PROMPT_PLAIN, PROMPT_SECOND } from '../bench/room.mjs';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const read = (f) => readFileSync(join(ROOT, f), 'utf8');
+const WORDS = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+const count = (xs) => new Set(xs).size;
+
+test('the room: every mind has a name of its own, a tag, a house, a maker and a licence', () => {
+  assert.equal(count(MINDS.map((m) => m.name)), MINDS.length, 'two minds share a name');
+  assert.equal(count(MINDS.map((m) => m.tag)), MINDS.length, 'two minds share a model tag');
+  for (const m of MINDS) for (const k of ['name', 'tag', 'house', 'maker', 'licence']) assert.ok(typeof m[k] === 'string' && m[k].length > 0, `${m.name} has no ${k}`);
+  // a house is one set of weights, so it has one maker
+  for (const h of new Set(MINDS.map((m) => m.house))) assert.equal(count(MINDS.filter((m) => m.house === h).map((m) => m.maker)), 1, `the house ${h} has two makers`);
+});
+
+test('the words say the room the code holds: how many minds, houses and makers', () => {
+  const minds = WORDS[MINDS.length], houses = WORDS[count(MINDS.map((m) => m.house))], makers = WORDS[count(MINDS.map((m) => m.maker))];
+  const cap = (s) => s[0].toUpperCase() + s.slice(1);
+  assert.ok(read('CLAIMS.md').includes(`${cap(minds)} minds of ${houses} houses, from ${makers} makers`), 'CLAIMS.md does not say the room');
+  assert.ok(read('CLAIMS.md').includes(`to the same ${minds} models`), 'CLAIMS.md does not say how many models sit the sealed sitting');
+  assert.ok(read('page/template.html').includes(`${cap(minds)} AI models of ${houses} houses, from ${makers} makers`), 'the page does not say the room');
+  for (const maker of new Set(MINDS.map((m) => m.maker))) { assert.ok(read('CLAIMS.md').includes(`(${maker})`), `CLAIMS.md does not name ${maker}`); assert.ok(read('page/template.html').includes(maker), `the page does not name ${maker}`); }
+  for (const h of new Set(MINDS.map((m) => m.house))) assert.ok(read('CLAIMS.md').includes(`**${h}**`), `CLAIMS.md does not name the house ${h}`);
+});
+
+test('the prompts: round 1 is the sentence alone; round 2 lists the answers with no names and no counts', () => {
+  const q = { prompt: 'The capital of France is' };
+  assert.equal(PROMPT_PLAIN(q), 'Complete the sentence. Reply with the missing words only, nothing else.\n\nThe capital of France is');
+  const two = PROMPT_SECOND(q, [{ text: 'Lyon', said: 1 }, { text: 'Paris', said: 3 }], 'I can\'t tell');
+  assert.ok(two.includes('- Lyon\n- Paris\n'), 'the answers are listed as given');
+  assert.ok(!/\d/.test(two), 'a count is shown to the room');
+  for (const m of MINDS) assert.ok(!two.includes(m.name) && !two.includes(m.house), 'a name is shown to the room');
+  assert.ok(two.endsWith('reply exactly: I can\'t tell'));
+  assert.deepEqual(OPTIONS, { temperature: 0, seed: 7, num_ctx: 2048, num_predict: 16 });
+});
+
+test('a late sitter is asked nothing before its prompt and settings are checked against the first trial\'s own code', () => {
+  const f = read('bench/late.mjs');
+  const settings = f.indexOf('JSON.stringify(trial.OPTIONS) !== JSON.stringify(OPTIONS)'), prompt = f.indexOf('trial.PROMPT_PLAIN(q) !== PROMPT_PLAIN(q)'), asks = f.indexOf('await askAll(');
+  assert.ok(settings > 0 && prompt > 0 && asks > 0, 'a check or the asking is gone');
+  assert.ok(settings < asks && prompt < asks, 'it asks before it checks');
+  assert.ok(f.includes('LAW.read(output, q.answer)') && f.includes('EXAM.rates(survey,'), 'its answers are not read by the law, or its rates not by the trial\'s rule');
+  assert.ok(f.includes('if (limit) {') && f.indexOf('continue; }') < f.indexOf('writeFileSync('), 'a smoke test writes a sitting');
+});
+
+test('the dev sitting takes a mind\'s sitting from the first trial, or from its late sitting, and says which', () => {
+  const f = read('bench/dev.mjs');
+  assert.ok(f.includes("join(from, 'data', 'minds', `${m.name}.json`) : join(ROOT, 'data', 'late', `${m.name}.json`)"));
+  assert.ok(f.includes('late: MINDS.filter((m) => !inTrial(m)).map((m) => m.name)'), 'the late sitters are not named in the source');
+  assert.ok(f.includes('s.fingerprint !== now[m.name]'), 'a changed model could sit the dev sitting');
+});

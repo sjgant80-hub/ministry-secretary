@@ -35,6 +35,16 @@ A house is one set of weights: fine-tunes of a model are of its house, and a hou
 **Made to answer.** A mixture always answers, so for a like-for-like count the Ministry is also made to answer every
 question: the kept answer; else the lead's pick in round 2; else the lead's own first answer.
 
+## The room (`bench/room.mjs`)
+
+Six minds of four houses, from three makers. All run on one laptop, and nothing leaves it.
+
+- **llama-3.2-1b** (Meta): Llama 3.2 1B, and two fine-tunes of it made on this machine. Three minds, one house, one voice.
+- **qwen-2.5-7b** (Alibaba): Qwen 2.5 7B.
+- **qwen-2.5-14b** (Alibaba): Qwen 2.5 14B.
+- **gemma-3-12b** (Google): Gemma 3 12B. It joined on 1 December 2026, after the first trial and before the seal. See
+  "the late sitter" below.
+
 ## The three mixtures, built from the same minds and the same first answers
 
 - **The router.** The lead's own first answer. The gate is the survey: for each portfolio, the mind that did best.
@@ -50,12 +60,16 @@ fewest wrong ones.
 
 - **The survey (the gate's only training).** The 600 survey questions of the Constitution's first trial, already
   answered and published. `data/survey.json` holds each mind's right answers there, by portfolio.
+- **The late sitter.** Gemma 3 12B was not in that first trial. Before the dev sitting it was asked the same survey
+  questions and the same 600 exam questions, alone, with the same prompt and the same settings, and read by the same
+  law (`bench/late.mjs`, which checks the prompt and settings against the trial's own code; `data/late/`). It is
+  treated like every other mind from there on: it can lead a portfolio, and all three mixtures have it as an expert.
 - **The dev sitting (never a claim).** The 600 exam questions of that first trial. Round 1 is each mind's published
   plain answer; round 2 was asked for this build. The rule above and the pass marks below were settled on the dev
   sitting. Its numbers are in `data/dev.json` and in the notes at the end of this file.
 - **The sealed sitting (the claims).** Fresh questions: for each of the six portfolios, the first 100 facts of the
   same public fact set that the first trial did not use, by the same dealing rule (`src/fresh.mjs`), or every one that
-  is left when fewer are. Asked after the seal, to the same five models.
+  is left when fewer are. Asked after the seal, to the same six models.
 - **The planted fault.** On one question in five of the sealed sitting, the lead's first answer is replaced by a wrong
   answer of the right kind (the answer on file of the next question of the same relation). The rest of the room is
   then really cross-examined with that answer on the list, and the planted lead holds to it. A router hands over
@@ -106,7 +120,8 @@ How each is counted:
 
 - **Not a test of mixture-of-experts layers inside one model.** The three mixtures here pick or weigh whole models.
 - **Not every kind of question.** Short facts with one right answer on file. Not advice, long writing or opinions.
-- **Not many models.** Five local models of three houses, on one laptop. Two of the houses are from one maker.
+- **Not many models.** Six local models of four houses, from three makers, on one laptop. Two of the houses are from
+  one maker.
 - **Not cheaper.** The Ministry asks every mind, and some questions twice. A router asks one mind once.
 - **Not truth by agreement.** Two houses can share a mistake. Kept answers that are wrong are counted.
 - **Not seats.** The lead here is named from the survey, as a router's gate would be. Seats are the Constitution's.

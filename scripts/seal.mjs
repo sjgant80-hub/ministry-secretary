@@ -1,6 +1,7 @@
 // seal.mjs — freeze everything that can change a result before the sealed sitting is held: the kernels, the claims
 // file, the Chamber's rule and the Constitution's law as copied in, the room (its minds, settings and prompts), the
-// sitting's own hands, the survey the gate learned from, and the list of what the first trial used. Writes SEAL.json
+// sitting's own hands, the survey the gate learned from, every late sitting, the dev sitting (it holds each model's
+// fingerprint, which the sealed sitting checks), and the list of what the first trial used. Writes SEAL.json
 // (a SHA-256 of each file's bytes). A run counts only when it records this seal's own hash: bench/fresh.mjs refuses
 // to start without a whole seal, keeps its answers under the seal's name, and writes the hash into the run.
 //   node scripts/seal.mjs            make the seal
@@ -11,8 +12,10 @@ import { createHash } from 'node:crypto';
 
 const sha = (b) => createHash('sha256').update(b).digest('hex');
 export const HANDS = ['chamber/chamber.mjs', 'vendor/constitution/law.mjs', 'vendor/constitution/exam.mjs', 'vendor/constitution/raw-manifest.json',
-  'bench/room.mjs', 'bench/ask.mjs', 'bench/fresh.mjs', 'data/survey.json', 'data/used.json'];
-export const sealed = (root = '.') => [...readdirSync(join(root, 'src')).filter((f) => f.endsWith('.mjs')).sort().map((f) => `src/${f}`), 'CLAIMS.md', ...HANDS];
+  'bench/room.mjs', 'bench/ask.mjs', 'bench/fresh.mjs', 'data/survey.json', 'data/used.json', 'data/dev.json'];
+// every late sitting on file is sealed too (data/late/): the survey of a mind that was not in the first trial
+const lates = (root) => (existsSync(join(root, 'data', 'late')) ? readdirSync(join(root, 'data', 'late')).filter((f) => f.endsWith('.json')).sort().map((f) => `data/late/${f}`) : []);
+export const sealed = (root = '.') => [...readdirSync(join(root, 'src')).filter((f) => f.endsWith('.mjs')).sort().map((f) => `src/${f}`), 'CLAIMS.md', ...HANDS, ...lates(root)];
 
 // is the seal whole? { exists, hash: the sha256 of SEAL.json's bytes, changed: sealed files that differ or are gone,
 // missing: files that should be sealed and are not in the seal }

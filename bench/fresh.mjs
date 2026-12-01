@@ -43,7 +43,7 @@ const questions = F.fresh(EXAM.deal(relations, used.portfolios, 1000000), [...us
 const inSurvey = questions.filter((q) => used.survey.includes(q.id)).length, inDev = questions.filter((q) => used.exam.includes(q.id)).length;
 say(`${questions.length} fresh questions: ${JSON.stringify(Object.fromEntries(used.portfolios.map((p) => [p.id, questions.filter((q) => q.portfolio === p.id).length])))}`);
 
-// the minds: the same models that sat the first trial and the dev sitting
+// the minds: the same models that sat the dev sitting (data/dev.json holds each one's fingerprint, and is sealed)
 const now = await fingerprints(), dev = json(join(ROOT, 'data', 'dev.json'));
 const changed = MINDS.filter((m) => (dev.minds.find((x) => x.name === m.name) || {}).fingerprint !== now[m.name]).length;
 const minds = MINDS.map((m) => ({ name: m.name, house: m.house, fingerprint: now[m.name] })), rates = survey.rates;

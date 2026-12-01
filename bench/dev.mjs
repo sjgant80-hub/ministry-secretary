@@ -1,6 +1,7 @@
 // bench/dev.mjs — the DEV sitting: the Constitution's first trial, heard again with a second round.
 // Round 1 is not asked again: it is every mind's plain answer already published in ministry-constitution
-// (data/minds/*.json). The survey of that trial is the gate's only training (data/survey.json). Round 2 is asked here.
+// (data/minds/*.json), or, for a mind that was not in that trial, its late sitting of the same questions
+// (bench/late.mjs, data/late/). The survey of that trial is the gate's only training (data/survey.json). Round 2 is asked here.
 // The dev sitting is where the Secretary's rule and the pass marks are settled. It is never a claim: the claims are
 // ruled on fresh questions only (bench/fresh.mjs), asked after the seal.
 //   node bench/dev.mjs <the ministry-constitution folder>        writes data/survey.json and data/dev.json
@@ -22,15 +23,22 @@ const json = (f) => JSON.parse(readFileSync(f, 'utf8')), sha = (f) => createHash
 const limit = Number(process.env.DEV_LIMIT) > 0 ? Number(process.env.DEV_LIMIT) : 0;
 const stopAt = process.env.STOP_AT ? new Date(process.env.STOP_AT) : undefined;
 
-const exam = json(join(from, 'data', 'exam.json')), sittings = Object.fromEntries(MINDS.map((m) => [m.name, json(join(from, 'data', 'minds', `${m.name}.json`))]));
+// a mind's sitting of the first trial: the trial's own record, or, for a mind that was not in that trial, its late
+// sitting of the same survey and questions (bench/late.mjs, data/late/)
+const exam = json(join(from, 'data', 'exam.json'));
+const inTrial = (m) => existsSync(join(from, 'data', 'minds', `${m.name}.json`));
+const fileOf = (m) => (inTrial(m) ? join(from, 'data', 'minds', `${m.name}.json`) : join(ROOT, 'data', 'late', `${m.name}.json`));
+for (const m of MINDS) if (!existsSync(fileOf(m))) { console.error(`${m.name} has not sat the first trial's survey and questions: run bench/late.mjs first`); process.exit(2); }
+const sittings = Object.fromEntries(MINDS.map((m) => [m.name, json(fileOf(m))]));
 const now = await fingerprints();
 for (const m of MINDS) {
   const s = sittings[m.name];
   if (s.name !== m.name || s.limited !== null) throw new Error(`${m.name}: not a whole sitting of this mind`);
-  if (s.fingerprint !== now[m.name]) throw new Error(`${m.name}: the model on this machine is not the one that sat the first trial`);
+  if (s.fingerprint !== now[m.name]) throw new Error(`${m.name}: the model on this machine is not the one that sat the first trial's questions`);
+  if (Object.keys(s.survey).length !== exam.survey.length || exam.exam.some((q) => !s.plain[q.id])) throw new Error(`${m.name}: its sitting does not hold every question`);
 }
 const commit = execFileSync('git', ['-C', from, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim();
-const source = { repo: 'https://github.com/sjgant80-hub/ministry-constitution', commit, exam: sha(join(from, 'data', 'exam.json')), minds: Object.fromEntries(MINDS.map((m) => [m.name, sha(join(from, 'data', 'minds', `${m.name}.json`))])) };
+const source = { repo: 'https://github.com/sjgant80-hub/ministry-constitution', commit, exam: sha(join(from, 'data', 'exam.json')), minds: Object.fromEntries(MINDS.map((m) => [m.name, sha(fileOf(m))])), late: MINDS.filter((m) => !inTrial(m)).map((m) => m.name) };
 const rates = Object.fromEntries(MINDS.map((m) => [m.name, sittings[m.name].surveyRates]));
 const minds = MINDS.map((m) => ({ name: m.name, house: m.house, fingerprint: now[m.name] }));
 const questions = exam.exam.map((q) => ({ id: q.id, portfolio: q.portfolio, prompt: q.prompt, gold: q.answer, outputs: MINDS.map((m) => sittings[m.name].plain[q.id].output) }));
@@ -48,7 +56,7 @@ if (limit) {
 const asked = new Set(open.map((x) => x.q.id));
 const out = { v: 'ministry-secretary-sitting/1', kind: 'dev', law: LAW.VERSION, source, minds,
   questions: questions.map((q) => ({ id: q.id, portfolio: q.portfolio, gold: q.gold, outputs: q.outputs, replies: asked.has(q.id) ? MINDS.map((m) => replies.get(`${q.id}|${m.name}`)) : S.first(minds, q.outputs, S.leadOf(rates, q.portfolio)).settled ? null : MINDS.map(() => '') })) };
-writeFileSync(join(ROOT, 'data', 'survey.json'), JSON.stringify({ v: 'ministry-secretary-survey/1', note: 'each mind\'s right answers on the survey of the Constitution\'s first trial: the only thing the gate is trained on', source, rates }, null, 1) + '\n');
+writeFileSync(join(ROOT, 'data', 'survey.json'), JSON.stringify({ v: 'ministry-secretary-survey/1', note: 'each mind\'s right answers on the survey of the Constitution\'s first trial: the only thing the gate is trained on. A mind named in source.late was not in that trial: it sat the same survey here, with the same prompt and settings (data/late/)', source, rates }, null, 1) + '\n');
 writeFileSync(join(ROOT, 'data', 'dev.json'), JSON.stringify(out, null, 1) + '\n');
 // what the first trial used: its portfolios, and the id of every question it asked. The sealed sitting asks none of them.
 writeFileSync(join(ROOT, 'data', 'used.json'), JSON.stringify({ v: 'ministry-secretary-used/1', note: 'the portfolios of the Constitution\'s first trial and every question it asked; the sealed sitting asks none of these', source,

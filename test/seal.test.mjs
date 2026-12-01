@@ -14,15 +14,17 @@ const have = (f) => existsSync(join(ROOT, f));
 test('the seal covers every file that can change a result', () => {
   const s = sealed(ROOT);
   for (const f of ['src/secretary.mjs', 'src/claims.mjs', 'src/fresh.mjs', 'CLAIMS.md', 'chamber/chamber.mjs', 'vendor/constitution/law.mjs', 'vendor/constitution/exam.mjs',
-    'vendor/constitution/raw-manifest.json', 'bench/room.mjs', 'bench/ask.mjs', 'bench/fresh.mjs', 'data/survey.json', 'data/used.json']) assert.ok(s.includes(f), `${f} is not sealed`);
-  assert.equal(HANDS.length, 9);
+    'vendor/constitution/raw-manifest.json', 'bench/room.mjs', 'bench/ask.mjs', 'bench/fresh.mjs', 'data/survey.json', 'data/used.json', 'data/dev.json']) assert.ok(s.includes(f), `${f} is not sealed`);
+  assert.equal(HANDS.length, 10);
 });
 
 test('a seal is whole only while every sealed file has its bytes, and every file that should be sealed is in it', () => {
-  if (!sealed(ROOT).every(have)) return;      // before the dev sitting the survey is not on file yet: nothing to seal
   const dir = mkdtempSync(join(tmpdir(), 'ms-seal-'));
   try {
-    for (const f of sealed(ROOT)) { mkdirSync(join(dir, f, '..'), { recursive: true }); cpSync(join(ROOT, f), join(dir, f)); }
+    // a file the sittings have not written yet (the survey, the dev sitting) stands in as a stub: the seal's own rule is what is tested
+    for (const f of sealed(ROOT)) { mkdirSync(join(dir, f, '..'), { recursive: true }); if (have(f)) cpSync(join(ROOT, f), join(dir, f)); else writeFileSync(join(dir, f), `{"stub":"${f}"}\n`); }
+    mkdirSync(join(dir, 'data', 'late'), { recursive: true }); writeFileSync(join(dir, 'data', 'late', 'a-late-mind.json'), '{"name":"a-late-mind"}\n');
+    assert.ok(sealed(dir).includes('data/late/a-late-mind.json'), 'a late sitting on file is sealed');
     assert.deepEqual(check(dir), { exists: false, hash: null, changed: [], missing: sealed(dir) }, 'no seal yet');
     const m = make(dir), s = check(dir);
     assert.equal(m.files, sealed(dir).length);
@@ -36,6 +38,10 @@ test('a seal is whole only while every sealed file has its bytes, and every file
     delete seal.files['chamber/chamber.mjs'];
     writeFileSync(join(dir, 'SEAL.json'), JSON.stringify(seal));
     assert.deepEqual(check(dir).missing, ['chamber/chamber.mjs'], 'a seal that leaves a file out is not whole');
+    writeFileSync(join(dir, 'data', 'late', 'b-later-mind.json'), '{"name":"b-later-mind"}\n');
+    assert.deepEqual(check(dir).missing, ['chamber/chamber.mjs', 'data/late/b-later-mind.json'], 'a late sitting added after the seal breaks it');
+    writeFileSync(join(dir, 'data', 'late', 'a-late-mind.json'), '{"name":"a-late-mind","changed":true}\n');
+    assert.ok(check(dir).changed.includes('data/late/a-late-mind.json'), 'a late sitting changed after the seal breaks it');
     writeFileSync(join(dir, 'CLAIMS.md'), 'a line\r\n');
     assert.throws(() => make(dir), /carriage return/, 'the seal hashes LF bytes only');
   } finally { rmSync(dir, { recursive: true, force: true }); }
