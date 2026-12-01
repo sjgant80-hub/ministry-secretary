@@ -1,7 +1,8 @@
 // bench/ask.mjs — ask the minds, one mind at a time, on this machine (Ollama on 127.0.0.1; nothing leaves it).
 // Every reply is kept under bench/cache by the mind's tag, the settings and the exact prompt, so a run that is cut off
 // carries on where it stopped, and the same prompt is never asked twice.
-//   askAll(label, jobs, { stopAt }) → Map(key → reply)      jobs: [{ mind: <name>, key, prompt }]
+//   askAll(label, jobs, { stopAt, times }) → Map(key → reply)      jobs: [{ mind: <name>, key, prompt }]
+//       times   a Map to fill: key → the seconds of model time that reply took (null when it was not recorded)
 //   fingerprints()                  → { '<mind>': Ollama's own digest of the model }
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { request } from 'node:http';
@@ -42,8 +43,11 @@ export async function askAll(label, jobs, opts = {}) {
     const mine = jobs.filter((j) => j.mind === m.name);
     if (mine.length === 0) continue;
     const file = join(dir, `${m.name}.json`), cache = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
+    // the model time of each reply, as Ollama itself reports it (reading the prompt and writing the answer; loading
+    // the model is not counted). Kept beside the replies, under the same key, so a reply never loses its time.
+    const tfile = join(dir, `${m.name}.times.json`), times = existsSync(tfile) ? JSON.parse(readFileSync(tfile, 'utf8')) : {};
     let dirty = 0, fresh = 0;
-    const save = () => { if (dirty) { writeFileSync(file, JSON.stringify(cache)); dirty = 0; } };
+    const save = () => { if (dirty) { writeFileSync(file, JSON.stringify(cache)); writeFileSync(tfile, JSON.stringify(times)); dirty = 0; } };
     for (const [i, j] of mine.entries()) {
       const k = createHash('sha1').update(m.tag + '\u0000' + JSON.stringify(OPTIONS) + '\u0000' + j.prompt).digest('hex');
       if (cache[k] === undefined) {
@@ -51,9 +55,12 @@ export async function askAll(label, jobs, opts = {}) {
         let r, last;
         for (let n = 0; n < 3 && !r; n++) { try { r = await http('POST', '/api/generate', { model: m.tag, prompt: j.prompt, stream: false, options: OPTIONS }); } catch (e) { last = e; await new Promise((ok) => setTimeout(ok, 3000)); } }
         if (!r || typeof r.response !== 'string') { save(); throw last || new Error(`${m.name} gave no text`); }
-        cache[k] = r.response; fresh++; if (++dirty >= 20) save();
+        const ns = Number(r.prompt_eval_duration || 0) + Number(r.eval_duration || 0);
+        cache[k] = r.response; if (Number.isFinite(ns) && ns > 0) times[k] = Math.round(ns / 1e6) / 1000;
+        fresh++; if (++dirty >= 20) save();
       }
       out.set(j.key, cache[k]);
+      if (opts.times instanceof Map) opts.times.set(j.key, typeof times[k] === 'number' ? times[k] : null);
       if (i % 50 === 49) console.log(`${label} · ${m.name}: ${i + 1} of ${mine.length} (${fresh} new) · ${Math.round((Date.now() - t0) / 1000)} s`);
     }
     save();

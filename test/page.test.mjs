@@ -70,14 +70,40 @@ test('the cases the page offers behave as their buttons say', async () => {
   for (const [id] of ROOM) for (const half of ['a', 'b']) assert.ok(template.includes(`id="${id}${half}"`), `the page has no box #${id}${half}`);
 });
 
+test('with a sitting on file the page says its numbers: the scorecard for both rooms, and who does better on each count', async () => {
+  const { bake, build } = await import('../scripts/make-page.mjs'), { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import('node:fs'), { join } = await import('node:path'), { tmpdir } = await import('node:os');
+  // a made-up sitting, never published: 120 questions; house A says Lyon, b (the lead) and c say Paris, which is right.
+  // With house C the answer is kept at once. Without it the two houses left disagree, hold a second round, and flag it.
+  const r = (n) => ({ asked: 10, right: n }), ids = Array.from({ length: 120 }, (_, i) => `q${i}`);
+  const run = { minds: [{ name: 'a1', house: 'A' }, { name: 'a2', house: 'A' }, { name: 'b', house: 'B' }, { name: 'c', house: 'C' }],
+    rates: { a1: { geo: r(3) }, a2: { geo: r(2) }, b: { geo: r(9) }, c: { geo: r(6) } }, integrity: { inSurvey: 0, inDev: 0, changed: 0 },
+    questions: ids.map((id) => ({ id, portfolio: 'geo', gold: 'Paris', outputs: ['Lyon', 'Lyon', 'Paris', 'Paris'], replies: null, planted: null, time: [1, 1, 2, 3], time2: null })),
+    without: { house: 'C', replies: Object.fromEntries(ids.map((id) => [id, ['Lyon', 'Lyon', 'Paris']])), time2: Object.fromEntries(ids.map((id) => [id, [1, 1, 2.5]])) } };
+  const dir = mkdtempSync(join(tmpdir(), 'ms-page-'));
+  try {
+    mkdirSync(join(dir, 'data'));
+    writeFileSync(join(dir, 'data', 'published.json'), JSON.stringify({ run: true })); writeFileSync(join(dir, 'data', 'run.json'), JSON.stringify(run));
+    const out = await bake(build(ROOT), dir), visible = out.slice(out.indexOf('<body>'), out.indexOf('<script type="module">'));
+    assert.ok(visible.includes('The scorecard, 3 houses, 120 questions, the Ministry against the router. The router does better on model calls and model time. They are level on right answers, how often its answers are right, answers given, the score and wrong answers.'), 'the whole room');
+    assert.ok(visible.includes('Without the newest house, 2 houses. The router does better on right answers, answers given, the score, model calls and model time. They are level on wrong answers.'), 'without the newest house');
+    assert.ok(visible.includes('<b>The router</b><span>Right on 120 of 120. Gave 120 answers, 100.0% of them right. 0 wrong. Score 120. 1 model call a question, 2 seconds.</span>'));
+    assert.ok(visible.includes('<b>The Ministry</b><span>Right on 120 of 120. Gave 120 answers, 100.0% of them right. 0 wrong. Score 120. 4 model calls a question, 7 seconds.</span>'));
+    assert.ok(visible.includes('<b>The router with hindsight</b><span>Right on 120 of 120. Gave 120 answers, 100.0% of them right. 0 wrong. Score 120. 1 model call a question.</span>'), 'a bound has no time');
+    assert.ok(visible.includes('<b>The Ministry</b><span>Right on 0 of 120. Gave 0 answers. 0 wrong. Score 0. 6 model calls a question, 8.5 seconds.</span>'), 'without the house: every question flagged, after a second round');
+    assert.ok(visible.includes('<b>The Ministry, made to answer</b><span>Right on 120 of 120. Gave 120 answers, 100.0% of them right. 0 wrong. Score 120. 6 model calls a question, 8.5 seconds.</span>'));
+    assert.ok(visible.includes('of the nine tests passed'));
+    for (const stale of ['have not been run', 'It is not proved yet', 'nothing to read here', 'the scorecard says who does better']) assert.ok(!visible.includes(stale), `with a sitting on file the page still says "${stale}"`);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
 test('the README states the gate record\'s own numbers, and nothing is said to be measured while no sitting is published', () => {
   const g = JSON.parse(read('data/gates.json')), readme = read('README.md'), published = JSON.parse(read('data/published.json'));
   assert.equal(g.clean, true);
   assert.ok(readme.includes(`| **${g.killed} / ${g.total}** | planted bugs caught`), 'the README gate line is not the record\'s');
-  assert.deepEqual(Object.keys(g.files).sort(), ['genome/cell.mjs', 'src/claims.mjs', 'src/fresh.mjs', 'src/secretary.mjs']);
+  assert.deepEqual(Object.keys(g.files).sort(), ['genome/cell.mjs', 'src/claims.mjs', 'src/fresh.mjs', 'src/scorecard.mjs', 'src/secretary.mjs']);
   const visible = html.slice(html.indexOf('<body>'), html.indexOf('<script type="module">'));
   if (published.run !== true) {
-    assert.ok(readme.includes('nothing is measured yet')); assert.ok(visible.includes('The eight tests on fresh questions have not been run.'));
+    assert.ok(readme.includes('nothing is measured yet')); assert.ok(visible.includes('The nine tests on fresh questions have not been run.'));
     assert.equal(existsSync(new URL('data/run.json', root)), false, 'a sealed sitting on file that is not published');
   } else {
     for (const stale of ['have not been run', 'It is not proved yet', 'nothing to read here', 'No fresh question has been asked yet']) assert.ok(!visible.includes(stale), `the page still says "${stale}"`);

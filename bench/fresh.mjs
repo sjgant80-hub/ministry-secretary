@@ -8,7 +8,8 @@
 //   3 round 2   every question the first round did not settle is cross-examined (src/secretary.mjs)
 //   4 planted   on one question in five the lead's answer is replaced by a wrong one, and the room is cross-examined
 //               again with that answer on the list (the planted lead holds to its answer; the others really answer)
-//   5 the run   data/run.json. It is NOT published until data/published.json says so.
+//   5 without   the same sitting heard again without the newest house: the same first answers, a second round of its own
+//   6 the run   data/run.json, with the model time of every reply. It is NOT published until data/published.json says so.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, dirname } from 'node:path';
@@ -17,7 +18,7 @@ import LAW from '../vendor/constitution/law.mjs';
 import EXAM from '../vendor/constitution/exam.mjs';
 import S from '../src/secretary.mjs';
 import F from '../src/fresh.mjs';
-import { MINDS, PER, EVERY, PROMPT_PLAIN, PROMPT_SECOND } from './room.mjs';
+import { MINDS, NEWEST, PER, EVERY, PROMPT_PLAIN, PROMPT_SECOND } from './room.mjs';
 import { askAll, fingerprints } from './ask.mjs';
 import { check as sealCheck } from '../scripts/seal.mjs';
 
@@ -48,18 +49,26 @@ const now = await fingerprints(), dev = json(join(ROOT, 'data', 'dev.json'));
 const changed = MINDS.filter((m) => (dev.minds.find((x) => x.name === m.name) || {}).fingerprint !== now[m.name]).length;
 const minds = MINDS.map((m) => ({ name: m.name, house: m.house, fingerprint: now[m.name] })), rates = survey.rates;
 
-// 2 round 1
-const r1 = await askAll('round 1', questions.flatMap((q) => MINDS.map((m) => ({ mind: m.name, key: `${q.id}|${m.name}`, prompt: PROMPT_PLAIN(q) }))), { dir, stopAt });
+// 2 round 1 (each reply's model time is kept with it)
+const t1 = new Map();
+const r1 = await askAll('round 1', questions.flatMap((q) => MINDS.map((m) => ({ mind: m.name, key: `${q.id}|${m.name}`, prompt: PROMPT_PLAIN(q) }))), { dir, stopAt, times: t1 });
 const outputs = (q) => MINDS.map((m) => r1.get(`${q.id}|${m.name}`));
 
-// 3 round 2
+// 3 round 2. The second round of a room (the minds at these places in MINDS): every question its first round did not
+// settle, and every mind of that room. For a question it gives the replies and their times: null when the first round
+// settled it; nothing said by anyone, and no time, when nobody had answered (nothing to list, so nothing is asked).
 const leadOf = (q) => S.leadOf(rates, q.portfolio);
-const open = questions.map((q) => ({ q, one: S.first(minds, outputs(q), leadOf(q)) })).filter((x) => !x.one.settled && x.one.candidates.length > 0);
-say(`round 1 settled ${questions.length - open.length}; ${open.length} go to a second round`);
-const r2 = await askAll('round 2', open.flatMap(({ q, one }) => MINDS.map((m) => ({ mind: m.name, key: `${q.id}|${m.name}`, prompt: PROMPT_SECOND(q, one.candidates, LAW.LAW.refusal) }))), { dir, stopAt });
-const second = new Map(open.map(({ q }) => [q.id, MINDS.map((m) => r2.get(`${q.id}|${m.name}`))]));
-// a question nobody answered has nothing to list: its second round is held with nothing said
-for (const q of questions) if (!second.has(q.id) && !S.first(minds, outputs(q), leadOf(q)).settled) second.set(q.id, MINDS.map(() => ''));
+const roundTwo = async (label, at) => {
+  const room = at.map((i) => minds[i]), roomRates = Object.fromEntries(room.map((m) => [m.name, rates[m.name]]));
+  const one = (q) => S.first(room, at.map((i) => outputs(q)[i]), S.leadOf(roomRates, q.portfolio));
+  const open = questions.map((q) => ({ q, one: one(q) })).filter((x) => !x.one.settled && x.one.candidates.length > 0), times = new Map();
+  say(`${label}: round 1 settled ${questions.length - open.length}; ${open.length} go to a second round`);
+  const r = await askAll(label, open.flatMap((x) => room.map((m) => ({ mind: m.name, key: `${x.q.id}|${m.name}`, prompt: PROMPT_SECOND(x.q, x.one.candidates, LAW.LAW.refusal) }))), { dir, stopAt, times });
+  const asked = new Set(open.map((x) => x.q.id));
+  return { replies: (q) => (asked.has(q.id) ? room.map((m) => r.get(`${q.id}|${m.name}`)) : one(q).settled ? null : room.map(() => '')),
+    times: (q) => (asked.has(q.id) ? room.map((m) => times.get(`${q.id}|${m.name}`)) : null) };
+};
+const all = await roundTwo('round 2', MINDS.map((_, i) => i));
 
 // 4 the planted fault
 const plan = new Map(F.planted(questions, EVERY).map((p) => [p.id, p.answer])), jobs = [], held = new Map();
@@ -78,9 +87,14 @@ const plantedOf = (q) => {
   return { answer: plan.get(q.id), replies: held.get(q.id) === null ? null : MINDS.map((m) => (m.name === lead ? plan.get(q.id) : r3.get(`${q.id}|${m.name}`))) };
 };
 
-// 5 the run
+// 5 the same sitting without the newest house: the same questions and first answers, and a second round of its own
+const fewer = await roundTwo('round 2, without the newest house', MINDS.map((m, i) => (m.house === NEWEST ? -1 : i)).filter((i) => i >= 0));
+
+// 6 the run
 const run = { v: 'ministry-secretary-run/1', seal: seal.hash, law: LAW.VERSION, minds, rates,
-  questions: questions.map((q) => ({ id: q.id, portfolio: q.portfolio, gold: q.answer, outputs: outputs(q), replies: second.get(q.id) || null, planted: plantedOf(q) })),
-  integrity: { inSurvey, inDev, changed } };
+  questions: questions.map((q) => ({ id: q.id, portfolio: q.portfolio, gold: q.answer, outputs: outputs(q), replies: all.replies(q), planted: plantedOf(q),
+    time: MINDS.map((m) => t1.get(`${q.id}|${m.name}`)), time2: all.times(q) })),
+  integrity: { inSurvey, inDev, changed },
+  without: { house: NEWEST, replies: Object.fromEntries(questions.map((q) => [q.id, fewer.replies(q)])), time2: Object.fromEntries(questions.map((q) => [q.id, fewer.times(q)])) } };
 writeFileSync(join(ROOT, 'data', 'run.json'), JSON.stringify(run, null, 1) + '\n');
 say('written data/run.json. It is NOT published until data/published.json says so.');

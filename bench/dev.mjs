@@ -14,7 +14,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import LAW from '../vendor/constitution/law.mjs';
 import S from '../src/secretary.mjs';
-import { MINDS, PROMPT_SECOND } from './room.mjs';
+import { MINDS, NEWEST, PROMPT_SECOND } from './room.mjs';
 import { askAll, fingerprints } from './ask.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), from = process.argv[2];
@@ -43,22 +43,33 @@ const rates = Object.fromEntries(MINDS.map((m) => [m.name, sittings[m.name].surv
 const minds = MINDS.map((m) => ({ name: m.name, house: m.house, fingerprint: now[m.name] }));
 const questions = exam.exam.map((q) => ({ id: q.id, portfolio: q.portfolio, prompt: q.prompt, gold: q.answer, outputs: MINDS.map((m) => sittings[m.name].plain[q.id].output) }));
 
-// the second round: every question the first round did not settle, and every mind
-let open = questions.map((q) => ({ q, one: S.first(minds, q.outputs, S.leadOf(rates, q.portfolio)) })).filter((x) => !x.one.settled && x.one.candidates.length > 0);
-if (limit) open = open.slice(0, limit);
-const jobs = open.flatMap(({ q, one }) => MINDS.map((m) => ({ mind: m.name, key: `${q.id}|${m.name}`, prompt: PROMPT_SECOND(q, one.candidates, LAW.LAW.refusal) })));
-console.log(`dev: ${questions.length} questions, ${open.length} to a second round, ${jobs.length} prompts`);
-const replies = await askAll('dev round 2', jobs, { stopAt });
+// the second round of a room (the minds at these places in MINDS): every question its first round did not settle,
+// and every mind of that room. Gives, for a question, its replies: null when the first round settled it, and nothing
+// said by anyone when nobody had answered (there is nothing to list, so nothing is asked).
+const roundTwo = async (label, at) => {
+  const room = at.map((i) => minds[i]), roomRates = Object.fromEntries(room.map((m) => [m.name, rates[m.name]]));
+  const one = (q) => S.first(room, at.map((i) => q.outputs[i]), S.leadOf(roomRates, q.portfolio));
+  let open = questions.map((q) => ({ q, one: one(q) })).filter((x) => !x.one.settled && x.one.candidates.length > 0);
+  if (limit) open = open.slice(0, limit);
+  const jobs = open.flatMap((x) => room.map((m) => ({ mind: m.name, key: `${x.q.id}|${m.name}`, prompt: PROMPT_SECOND(x.q, x.one.candidates, LAW.LAW.refusal) })));
+  console.log(`${label}: ${questions.length} questions, ${open.length} to a second round, ${jobs.length} prompts`);
+  const replies = await askAll(label, jobs, { stopAt }), asked = new Map(open.map((x) => [x.q.id, room.map((m) => replies.get(`${x.q.id}|${m.name}`))]));
+  return { open, room, of: (q) => asked.get(q.id) || (one(q).settled ? null : room.map(() => '')) };
+};
+const all = await roundTwo('dev round 2', MINDS.map((_, i) => i));
 if (limit) {
-  for (const { q, one } of open) console.log(JSON.stringify({ q: q.prompt, gold: q.gold, list: one.candidates.map((c) => c.text), replies: MINDS.map((m) => replies.get(`${q.id}|${m.name}`)) }));
+  for (const { q, one } of all.open) console.log(JSON.stringify({ q: q.prompt, gold: q.gold, list: one.candidates.map((c) => c.text), replies: all.of(q) }));
   process.exit(0);
 }
-const asked = new Set(open.map((x) => x.q.id));
-const out = { v: 'ministry-secretary-sitting/1', kind: 'dev', law: LAW.VERSION, source, minds,
-  questions: questions.map((q) => ({ id: q.id, portfolio: q.portfolio, gold: q.gold, outputs: q.outputs, replies: asked.has(q.id) ? MINDS.map((m) => replies.get(`${q.id}|${m.name}`)) : S.first(minds, q.outputs, S.leadOf(rates, q.portfolio)).settled ? null : MINDS.map(() => '') })) };
+// the same sitting without the newest house: the same first answers, and a second round of its own
+const fewer = await roundTwo('dev round 2, without the newest house', MINDS.map((m, i) => (m.house === NEWEST ? -1 : i)).filter((i) => i >= 0));
+const asked = new Set(all.open.map((x) => x.q.id));
+const out = { v: 'ministry-secretary-sitting/1', kind: 'dev', law: LAW.VERSION, source, minds, rates,
+  questions: questions.map((q) => ({ id: q.id, portfolio: q.portfolio, gold: q.gold, outputs: q.outputs, replies: all.of(q), planted: null })),
+  without: { house: NEWEST, replies: Object.fromEntries(questions.map((q) => [q.id, fewer.of(q)])) } };
 writeFileSync(join(ROOT, 'data', 'survey.json'), JSON.stringify({ v: 'ministry-secretary-survey/1', note: 'each mind\'s right answers on the survey of the Constitution\'s first trial: the only thing the gate is trained on. A mind named in source.late was not in that trial: it sat the same survey here, with the same prompt and settings (data/late/)', source, rates }, null, 1) + '\n');
 writeFileSync(join(ROOT, 'data', 'dev.json'), JSON.stringify(out, null, 1) + '\n');
 // what the first trial used: its portfolios, and the id of every question it asked. The sealed sitting asks none of them.
 writeFileSync(join(ROOT, 'data', 'used.json'), JSON.stringify({ v: 'ministry-secretary-used/1', note: 'the portfolios of the Constitution\'s first trial and every question it asked; the sealed sitting asks none of these', source,
   portfolios: exam.portfolios, survey: exam.survey.map((q) => q.id), exam: exam.exam.map((q) => q.id) }, null, 1) + '\n');
-console.log(`written data/survey.json and data/dev.json (${asked.size} questions went to a second round)`);
+console.log(`written data/survey.json and data/dev.json (${asked.size} questions went to a second round; ${fewer.open.length} without the newest house)`);

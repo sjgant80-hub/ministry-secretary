@@ -13,6 +13,9 @@ export const MINDS = [
   // bench/late.mjs, with the same prompt and settings, before the dev sitting and before the seal.
   { name: 'gemma3-12b', tag: 'gemma3:12b', house: 'gemma-3-12b', maker: 'Google', licence: 'Gemma Terms of Use' },
 ];
+// the newest house. Every sitting is also heard without it (the same questions, the same first answers, its own
+// second round), so that what a new, independent house adds can be read off: to the Ministry, and to a mixture.
+export const NEWEST = 'gemma-3-12b';
 // the settings of the Constitution's first trial, unchanged: the same question gets the same answer
 export const OPTIONS = { temperature: 0, seed: 7, num_ctx: 2048, num_predict: 16 };
 export const PER = 100;          // fresh questions for each portfolio, or every one that is left when fewer are

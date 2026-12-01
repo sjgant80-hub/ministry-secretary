@@ -14,10 +14,10 @@ export const KERNELS = [
   // the house kit (the crystal and the motion), as vendored, then this repository's own kernels
   ['CRYSTAL', 'vendor/house/crystal.js'], ['HOUSE', 'vendor/house/house.js'],
   // the Constitution's law and the Chamber's rule, as copied in, then the Secretary's rule and the claims
-  ['LAWS', 'vendor/constitution/law.mjs'], ['CHAMBER', 'chamber/chamber.mjs'], ['SECRETARY', 'src/secretary.mjs'], ['CLAIMS', 'src/claims.mjs'],
+  ['LAWS', 'vendor/constitution/law.mjs'], ['CHAMBER', 'chamber/chamber.mjs'], ['SECRETARY', 'src/secretary.mjs'], ['CLAIMS', 'src/claims.mjs'], ['SCORECARD', 'src/scorecard.mjs'],
 ];
 // what bake() writes into the page: these ids, and every data-bind
-export const BAKED = ['facet', 'receipts', 'claimStack', 'bars', 'subLine', 'provedLine', 'readLine', 'readMore'];
+export const BAKED = ['facet', 'receipts', 'claimStack', 'bars', 'subLine', 'provedLine', 'readLine', 'readMore', 'scoreLine', 'scoreLess', 'scoreAll', 'scoreFewer'];
 const LF = (s) => s.split('\r\n').join('\n');
 const nsOf = (spec, from) => {
   const name = spec.split('/').pop();

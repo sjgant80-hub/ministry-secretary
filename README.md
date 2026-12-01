@@ -8,21 +8,27 @@ the same questions, is a ministry of minds better than a mixture of experts?
 
 | | |
 | --- | --- |
-| **sealing now** | nothing is measured yet: the eight claims and their pass marks were written down before any fresh question was asked ([CLAIMS.md](CLAIMS.md)) |
-| **8** | claims, each ruled on by code from the raw answers, against three mixtures of experts built from the same models |
-| **166 / 166** | planted bugs caught in the gated code: the Secretary's rule, the claims, the dealer of fresh questions and the genome cell ([the record](data/gates.json)) |
+| **sealing now** | nothing is measured yet: the nine claims and their pass marks were written down before any fresh question was asked ([CLAIMS.md](CLAIMS.md)) |
+| **9** | claims, each ruled on by code from the raw answers, against three mixtures of experts built from the same models |
+| **213 / 213** | planted bugs caught in the gated code: the Secretary's rule, the claims, the scorecard, the dealer of fresh questions and the genome cell ([the record](data/gates.json)) |
 
 ## Where it stands
 
-- **Written down:** the eight claims and exactly how each is counted. A claim that fails will stay on the page, in red.
+- **Written down:** the nine claims and exactly how each is counted. A claim that fails will stay on the page, in red.
 - **Built:** the rule ([src/secretary.mjs](src/secretary.mjs)). It runs in your browser on the live page: type what
   four AIs of three houses say, and what each picks in the second round, and see what is kept.
   - One AI leads: the one a router would pick. Every AI answers alone.
   - The lead's answer is kept only when one more house gave it too.
   - If not, the room is cross-examined: each AI sees the answers given (no names, no counts) and picks one, or says
     "I can't tell". The pick is kept when the lead and one more house agree. Otherwise the question is flagged.
+- **The room:** six AI models of four houses, from three makers (Meta, Alibaba and Google), all on one laptop. Every
+  sitting is heard twice: by the whole room, and without its newest house, to show what an independent voice adds.
+- **The scorecard:** "better than a mixture of experts" is not one number, so the page will show every count side by
+  side: right answers, how often its answers are right, answers given, the score when mistakes count, wrong answers,
+  model calls and model time. The Ministry is expected to lose on answers given and on cost, and the page will say so.
 - **The dev sitting (never a claim):** the first trial's 600 questions, heard again with a second round, to settle
-  the rule and the pass marks. Its numbers are at the end of [CLAIMS.md](CLAIMS.md).
+  the rule and the pass marks. It is being held now. Its numbers go at the end of [CLAIMS.md](CLAIMS.md) before the
+  seal, and until the seal the claims are a draft.
 - **Not measured yet:** the sealed sitting on fresh questions.
 - **Not claimed:** anything about the mixture-of-experts layers inside one big model. The three mixtures here pick or
   weigh whole models. Nor that agreement is truth: two houses can share a mistake, and those are counted.

@@ -28,6 +28,15 @@ test('the words say the room the code holds: how many minds, houses and makers',
   for (const h of new Set(MINDS.map((m) => m.house))) assert.ok(read('CLAIMS.md').includes(`**${h}**`), `CLAIMS.md does not name the house ${h}`);
 });
 
+test('CLAIMS.md states every claim and its pass mark word for word as the kernel holds them', async () => {
+  const { CLAIMS } = await import('../src/claims.mjs'), text = read('CLAIMS.md');
+  for (const c of CLAIMS) assert.ok(text.includes(`**${c.id} · ${c.name}.** ${c.bar[0].toUpperCase()}${c.bar.slice(1)}.`), `CLAIMS.md does not state ${c.id} as the kernel does`);
+  assert.equal((text.match(/^\*\*S\d+ · /gm) || []).length, CLAIMS.length, 'CLAIMS.md states a claim the kernel does not hold');
+  const { NEWEST } = await import('../bench/room.mjs');
+  assert.ok(MINDS.some((m) => m.house === NEWEST) && MINDS.some((m) => m.house !== NEWEST), 'the newest house is a house of the room, and not the whole room');
+  assert.equal(MINDS[MINDS.length - 1].house, NEWEST, 'the newest house sits last in the room');
+});
+
 test('the prompts: round 1 is the sentence alone; round 2 lists the answers with no names and no counts', () => {
   const q = { prompt: 'The capital of France is' };
   assert.equal(PROMPT_PLAIN(q), 'Complete the sentence. Reply with the missing words only, nothing else.\n\nThe capital of France is');
