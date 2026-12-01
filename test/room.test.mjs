@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
-import { MINDS, OPTIONS, PROMPT_PLAIN, PROMPT_SECOND } from '../bench/room.mjs';
+import * as room from '../bench/room.mjs';
+const { MINDS, OPTIONS, PROMPT_PLAIN } = room;
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const read = (f) => readFileSync(join(ROOT, f), 'utf8');
@@ -37,15 +38,15 @@ test('CLAIMS.md states every claim and its pass mark word for word as the kernel
   assert.equal(MINDS[MINDS.length - 1].house, NEWEST, 'the newest house sits last in the room');
 });
 
-test('the prompts: round 1 is the sentence alone; round 2 lists the answers with no names and no counts', () => {
+test('the one prompt is the sentence alone, and the sealed sitting asks nothing else', () => {
   const q = { prompt: 'The capital of France is' };
   assert.equal(PROMPT_PLAIN(q), 'Complete the sentence. Reply with the missing words only, nothing else.\n\nThe capital of France is');
-  const two = PROMPT_SECOND(q, [{ text: 'Lyon', said: 1 }, { text: 'Paris', said: 3 }], 'I can\'t tell');
-  assert.ok(two.includes('- Lyon\n- Paris\n'), 'the answers are listed as given');
-  assert.ok(!/\d/.test(two), 'a count is shown to the room');
-  for (const m of MINDS) assert.ok(!two.includes(m.name) && !two.includes(m.house), 'a name is shown to the room');
-  assert.ok(two.endsWith('reply exactly: I can\'t tell'));
   assert.deepEqual(OPTIONS, { temperature: 0, seed: 7, num_ctx: 2048, num_predict: 16 });
+  assert.deepEqual(Object.keys(room).filter((k) => k.startsWith('PROMPT')), ['PROMPT_PLAIN'], 'the room holds one prompt');
+  const f = read('bench/fresh.mjs');
+  assert.equal((f.match(/await askAll\(/g) || []).length, 1, 'the sealed sitting asks the minds once');
+  assert.ok(f.includes('prompt: PROMPT_PLAIN(q)') && !f.includes('tried.mjs') && !f.includes('PROMPT_SECOND'), 'the sealed sitting shows a mind what another said');
+  for (const k of ['src/secretary.mjs', 'src/claims.mjs', 'src/scorecard.mjs', 'src/fresh.mjs']) assert.ok(!read(k).split('\n').some((l) => l.startsWith('import') && l.includes('tried.mjs')), `${k} reads the round that was taken out`);
 });
 
 test('a late sitter is asked nothing before its prompt and settings are checked against the first trial\'s own code', () => {
@@ -57,8 +58,9 @@ test('a late sitter is asked nothing before its prompt and settings are checked 
   assert.ok(f.includes('if (limit) {') && f.indexOf('continue; }') < f.indexOf('writeFileSync('), 'a smoke test writes a sitting');
 });
 
-test('the dev sitting takes a mind\'s sitting from the first trial, or from its late sitting, and says which', () => {
+test('the dev sitting takes a mind\'s sitting from the first trial, or from its late sitting, and says which; it asks no model', () => {
   const f = read('bench/dev.mjs');
+  assert.ok(!f.includes('askAll'), 'the dev sitting asks a model');
   assert.ok(f.includes("join(from, 'data', 'minds', `${m.name}.json`) : join(ROOT, 'data', 'late', `${m.name}.json`)"));
   assert.ok(f.includes('late: MINDS.filter((m) => !inTrial(m)).map((m) => m.name)'), 'the late sitters are not named in the source');
   assert.ok(f.includes('s.fingerprint !== now[m.name]'), 'a changed model could sit the dev sitting');

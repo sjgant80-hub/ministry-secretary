@@ -32,7 +32,7 @@ test('nothing on the page is dead: every button is wired, every link on the page
 });
 
 test('the genome cell tells a true record of a ruling from a false one', async () => {
-  const { good, bad } = seed.judge.cases, NO = "I can't tell";
+  const { good, bad } = seed.judge.cases;
   assert.equal(await judge(good), 'verified'); assert.equal(await judge(bad), 'unverified', 'the room cannot make a fact against the lead');
   assert.equal(await judge({ ...bad, claim: { kept: false } }), 'verified', 'a flagged question claims no answer');
   assert.equal(await judge({ ...bad, claim: { kept: false, answer: null } }), 'verified');
@@ -40,18 +40,17 @@ test('the genome cell tells a true record of a ruling from a false one', async (
   assert.equal(await judge({ ...good, claim: { kept: true, answer: 'lyon' } }), 'unverified', 'kept, but not that answer');
   assert.equal(await judge({ ...good, claim: { kept: true } }), 'unverified');
   assert.equal(await judge({ ...good, claim: { kept: false, answer: 'paris' } }), 'unverified', 'the right answer, but the record says it was not kept');
-  // settled in the first round: no second round on file, and none needed
-  const once = { minds: good.minds, lead: 'mind-3', outputs: ['Paris', 'Paris', 'Paris', 'Lyon'], replies: null, claim: { kept: true, answer: 'paris' } };
-  assert.equal(await judge(once), 'verified');
-  assert.equal(await judge({ ...good, replies: null }), 'refused', 'a second round that was needed and never held: not a whole record');
-  assert.equal(await judge({ ...good, replies: [NO, NO, NO, NO], claim: { kept: false } }), 'verified');
+  // the lead alone: nothing is kept, and a record that says so is a true one
+  const alone = { minds: good.minds, lead: 'mind-3', outputs: ['Lyon', 'Nice', 'Rome', 'Paris'], claim: { kept: false } };
+  assert.equal(await judge(alone), 'verified');
+  assert.equal(await judge({ ...alone, claim: { kept: true, answer: 'rome' } }), 'unverified', 'the lead alone cannot make a fact');
   for (const x of [null, undefined, 7, 'x', {}, { ...good, minds: 'x' }, { ...good, minds: [] }, { ...good, minds: [{ name: '', house: 'A' }] }, { ...good, minds: [{ name: 'x', house: ' ' }] }, { ...good, minds: [null, 7] },
-    { ...good, lead: '' }, { ...good, lead: '  ' }, { ...good, lead: 7 }, { ...good, outputs: 'Paris' }, { ...good, outputs: ['Paris', 7] }, { ...good, replies: undefined }, { ...good, replies: 'x' }, { ...good, replies: [7] },
+    { ...good, lead: '' }, { ...good, lead: '  ' }, { ...good, lead: 7 }, { ...good, outputs: 'Paris' }, { ...good, outputs: ['Paris', 7] }, { ...good, outputs: undefined },
     { ...good, claim: null }, { ...good, claim: {} }, { ...good, claim: { kept: 'yes', answer: 'paris' } }]) {
     assert.equal(await judge(x), 'refused', JSON.stringify(x)); assert.equal(await inLane(x), false);
   }
   assert.equal(await inLane(bad), true, 'a false record is still a record: in lane, and unverified');
-  assert.equal(await inLane({ ...good, replies: null }), true);
+  assert.equal(await inLane(alone), true);
   assert.deepEqual(await (await import('../genome/cell.mjs')).health(), { used: null, dependedOn: null, lastEarned: null });
   assert.equal(await inLane(seed.boundary.inLane), true); assert.equal(await inLane(seed.boundary.outOfLane), false);
   assert.ok(seed.purpose.length >= 20 && seed.purpose.length <= 400);
@@ -61,39 +60,53 @@ test('the cases the page offers behave as their buttons say', async () => {
   const { rule, first } = await import('../src/secretary.mjs'), app = read('page/app.js');
   const CASES = Function(`return ${app.match(/^const CASES = (.*);$/m)[1]};`)(), ROOM = Function(`return ${app.match(/^const ROOM = (.*);$/m)[1]};`)(), LEAD = app.match(/^const LEAD = '([^']+)';$/m)[1];
   const minds = ROOM.map(([, name, house]) => ({ name, house }));
-  const r = (k) => rule(minds, LEAD, CASES[k][0], CASES[k][1]);
-  assert.deepEqual(Object.keys(CASES).map((k) => [k, r(k).kept, r(k).round, r(k).answer]), [['once', true, 1, 'paris'], ['turn', true, 2, 'paris'], ['split', false, 0, null], ['plant', false, 0, null]]);
-  assert.equal(first(minds, CASES.turn[0], LEAD).leadWord, 'rome', 'the lead was wrong first, and changed its mind');
-  assert.equal(r('plant').forced, 'rome', 'the planted answer is what a router would hand over; the Ministry flags it');
+  const r = (k) => rule(minds, LEAD, CASES[k]);
+  assert.deepEqual(Object.keys(CASES).map((k) => [k, r(k).kept, r(k).answer, r(k).houses, r(k).forced]), [['once', true, 'paris', 2, 'paris'], ['alone', false, null, 0, 'rome'], ['against', false, null, 0, 'paris'], ['plant', false, null, 0, 'rome']]);
+  assert.equal(first(minds, CASES.against, LEAD).hearing.answer, 'paris', 'the room agreed on another answer, and it is still not a fact');
+  assert.equal(first(minds, CASES.plant, LEAD).leadWord, 'rome', 'the planted answer is what a router would hand over; the Ministry flags it');
   assert.deepEqual(minds.map((m) => m.house), ['A', 'A', 'B', 'C']); assert.equal(LEAD, 'Mind 3');
   const template = read('page/template.html');
-  for (const [id] of ROOM) for (const half of ['a', 'b']) assert.ok(template.includes(`id="${id}${half}"`), `the page has no box #${id}${half}`);
+  for (const [id] of ROOM) assert.ok(template.includes(`id="${id}a"`), `the page has no box #${id}a`);
+  for (const k of Object.keys(CASES)) assert.ok(app.includes(`pick('${k}')`), `no button offers the case ${k}`);
+  assert.ok(!/second round: what each/i.test(template) && !template.includes('m1b'), 'the page still asks for a second round');
 });
 
 test('with a sitting on file the page says its numbers: the scorecard for both rooms, and who does better on each count', async () => {
   const { bake, build } = await import('../scripts/make-page.mjs'), { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import('node:fs'), { join } = await import('node:path'), { tmpdir } = await import('node:os');
   // a made-up sitting, never published: 120 questions; house A says Lyon, b (the lead) and c say Paris, which is right.
-  // With house C the answer is kept at once. Without it the two houses left disagree, hold a second round, and flag it.
+  // With house C the answer is kept. Without it the two houses left disagree, and every question is flagged.
   const r = (n) => ({ asked: 10, right: n }), ids = Array.from({ length: 120 }, (_, i) => `q${i}`);
   const run = { minds: [{ name: 'a1', house: 'A' }, { name: 'a2', house: 'A' }, { name: 'b', house: 'B' }, { name: 'c', house: 'C' }],
     rates: { a1: { geo: r(3) }, a2: { geo: r(2) }, b: { geo: r(9) }, c: { geo: r(6) } }, integrity: { inSurvey: 0, inDev: 0, changed: 0 },
-    questions: ids.map((id) => ({ id, portfolio: 'geo', gold: 'Paris', outputs: ['Lyon', 'Lyon', 'Paris', 'Paris'], replies: null, planted: null, time: [1, 1, 2, 3], time2: null })),
-    without: { house: 'C', replies: Object.fromEntries(ids.map((id) => [id, ['Lyon', 'Lyon', 'Paris']])), time2: Object.fromEntries(ids.map((id) => [id, [1, 1, 2.5]])) } };
+    questions: ids.map((id) => ({ id, portfolio: 'geo', gold: 'Paris', outputs: ['Lyon', 'Lyon', 'Paris', 'Paris'], planted: null, time: [1, 1, 2, 3] })),
+    without: { house: 'C' } };
   const dir = mkdtempSync(join(tmpdir(), 'ms-page-'));
   try {
     mkdirSync(join(dir, 'data'));
     writeFileSync(join(dir, 'data', 'published.json'), JSON.stringify({ run: true })); writeFileSync(join(dir, 'data', 'run.json'), JSON.stringify(run));
+    writeFileSync(join(dir, 'data', 'tried.json'), JSON.stringify({ held: 50, kept: 12, keptRight: 4, toRight: 3, toWrong: 5 }));
     const out = await bake(build(ROOT), dir), visible = out.slice(out.indexOf('<body>'), out.indexOf('<script type="module">'));
     assert.ok(visible.includes('The scorecard, 3 houses, 120 questions, the Ministry against the router. The router does better on model calls and model time. They are level on right answers, how often its answers are right, answers given, the score and wrong answers.'), 'the whole room');
     assert.ok(visible.includes('Without the newest house, 2 houses. The router does better on right answers, answers given, the score, model calls and model time. They are level on wrong answers.'), 'without the newest house');
     assert.ok(visible.includes('<b>The router</b><span>Right on 120 of 120. Gave 120 answers, 100.0% of them right. 0 wrong. Score 120. 1 model call a question, 2 seconds.</span>'));
     assert.ok(visible.includes('<b>The Ministry</b><span>Right on 120 of 120. Gave 120 answers, 100.0% of them right. 0 wrong. Score 120. 4 model calls a question, 7 seconds.</span>'));
     assert.ok(visible.includes('<b>The router with hindsight</b><span>Right on 120 of 120. Gave 120 answers, 100.0% of them right. 0 wrong. Score 120. 1 model call a question.</span>'), 'a bound has no time');
-    assert.ok(visible.includes('<b>The Ministry</b><span>Right on 0 of 120. Gave 0 answers. 0 wrong. Score 0. 6 model calls a question, 8.5 seconds.</span>'), 'without the house: every question flagged, after a second round');
-    assert.ok(visible.includes('<b>The Ministry, made to answer</b><span>Right on 120 of 120. Gave 120 answers, 100.0% of them right. 0 wrong. Score 120. 6 model calls a question, 8.5 seconds.</span>'));
+    assert.ok(visible.includes('<b>The Ministry</b><span>Right on 0 of 120. Gave 0 answers. 0 wrong. Score 0. 3 model calls a question, 4 seconds.</span>'), 'without the house: every question flagged');
+    assert.ok(visible.includes('<b>The Ministry, made to answer</b><span>Right on 120 of 120. Gave 120 answers, 100.0% of them right. 0 wrong. Score 120. 3 model calls a question, 4 seconds.</span>'));
+    assert.ok(visible.includes('It was tried on the practice questions before the seal, on 50 of them. It kept 12 answers, and only 4 were right. The lead changed a right answer to a wrong one 5 times, and a wrong one to the right one 3 times.'), 'the record of the round that was taken out');
     assert.ok(visible.includes('of the nine tests passed'));
     for (const stale of ['have not been run', 'It is not proved yet', 'nothing to read here', 'the scorecard says who does better']) assert.ok(!visible.includes(stale), `with a sitting on file the page still says "${stale}"`);
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('the page says what the round that was taken out did, from its own record', () => {
+  const visible = html.slice(html.indexOf('<body>'), html.indexOf('<script type="module">'));
+  if (!existsSync(new URL('data/tried.json', root))) { assert.ok(visible.includes('Its record is not on file here.')); return; }
+  const t = JSON.parse(read('data/tried.json')), dev = JSON.parse(read('data/dev.json'));
+  assert.ok(visible.includes(`on ${t.held} of them. It kept ${t.kept} answers, and only ${t.keptRight} were right.`), 'the page does not say the record\'s own counts');
+  assert.ok(visible.includes(`a right answer to a wrong one ${t.toWrong} times, and a wrong one to the right one ${t.toRight} times`));
+  assert.ok(t.keptRight * 2 < t.kept, 'the page says "only": fewer than half of what it kept were right');
+  assert.equal(t.missing, 0, 'the record is not whole'); assert.equal(Object.keys(dev.tried.replies).length, t.held, 'the counts are of the replies on file');
 });
 
 test('the README states the gate record\'s own numbers, and nothing is said to be measured while no sitting is published', () => {

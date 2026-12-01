@@ -1,7 +1,7 @@
 // scorecard.mjs — one table for one room, every axis: who is right, who answers at all, who is wrong, and what it costs.
-// "Better than a mixture of experts" is not one number. A mixture answers every time and asks one model once. The
-// Ministry asks the whole room, some questions twice, and may say it cannot tell. So each is shown on every axis, and
-// who is better is said axis by axis. Every count is worked out here from the recorded run and nothing else.
+// "Better than a mixture of experts" is not one number. A mixture answers every time, and a router asks one model
+// once. The Ministry asks the whole room once, and may say it cannot tell. So each is shown on every axis, and who is
+// better is said axis by axis. Every count is worked out here from the recorded run and nothing else.
 //
 //   card(run)    → the rows of the run's room, or null when the run is not whole:
 //                  [{ id, right, wrong, n, calls, seconds }]   id: router · hindsight · vote · ministry · forced
@@ -11,10 +11,10 @@
 //   versus(a, b) → who is better on each axis, 'a', 'b' or 'level' (null when it cannot be said), or null for no rows:
 //                  { accuracy, precision, coverage, score, wrong, calls, seconds }
 //
-// The times: run.questions[i].time is the seconds each mind took over its first answer, and .time2 the seconds each
-// took in the second round (null when none was held). The router's time is its one expert's first answer. The
-// hindsight router has no time: it is a bound, picked after the sitting, and nobody could have run it.
-import { leadOf, first } from './secretary.mjs';
+// The times: run.questions[i].time is the seconds each mind took over its answer. The router's time is its one
+// expert's answer. The weighted vote and the Ministry each ask every mind once, so their calls and times are the
+// same. The hindsight router has no time: it is a bound, picked after the sitting, and nobody could have run it.
+import { leadOf } from './secretary.mjs';
 import { measure } from './claims.mjs';
 
 const get = (o, k) => { try { return o == null ? undefined : o[k]; } catch { return undefined; } };
@@ -26,24 +26,22 @@ const total = (xs) => (xs === null ? null : xs.reduce((t, x) => t + x, 0));
 
 export function card(run) {
   const m = measure(run);
-  if (m === null || m.open > 0) return null;
+  if (m === null) return null;
   const names = run.minds.map((x) => x.name);
-  let asked = 0, lead1 = 0, all1 = 0, all2 = 0;
+  let lead1 = 0, all1 = 0;
   for (const q of run.questions) {
     const lead = leadOf(run.rates, q.portfolio), t1 = times(get(q, 'time'), names.length);
     lead1 = add(lead1, t1 === null ? null : t1[names.indexOf(lead)]);
     all1 = add(all1, total(t1));
-    const one = first(run.minds, q.outputs, lead);
-    if (!one.settled && one.candidates.length > 0) { asked += names.length; all2 = add(all2, total(times(get(q, 'time2'), names.length))); }
   }
-  const whole = m.n * names.length + asked, ms = (s) => (s === null ? null : Math.round(s * 1000) / 1000);
+  const whole = m.n * names.length, ms = (s) => (s === null ? null : Math.round(s * 1000) / 1000);
   const row = (id, right, wrong, calls, seconds) => ({ id, right, wrong, n: m.n, calls, seconds: ms(seconds) });
   return [
     row('router', m.routeRight, m.routeWrong, m.n, lead1),
     row('hindsight', m.hindRight, m.hindWrong, m.n, null),
-    row('vote', m.mixRight, m.mixWrong, m.n * names.length, all1),
-    row('ministry', m.keptRight, m.kept - m.keptRight, whole, add(all1, all2)),
-    row('forced', m.forcedRight, m.forcedWrong, whole, add(all1, all2)),
+    row('vote', m.mixRight, m.mixWrong, whole, all1),
+    row('ministry', m.keptRight, m.kept - m.keptRight, whole, all1),
+    row('forced', m.forcedRight, m.forcedWrong, whole, all1),
   ];
 }
 

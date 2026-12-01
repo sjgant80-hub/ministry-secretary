@@ -1,0 +1,48 @@
+{
+ "v": "ministry-secretary-tried/1",
+ "note": "the second round that was tried on the dev sitting and taken out before the seal: how it did on the questions it was held on. Counted by bench/tried.mjs from data/dev.json. Never a claim.",
+ "questions": 600,
+ "went": 186,
+ "missing": 0,
+ "held": 186,
+ "onList": 103,
+ "kept": 52,
+ "keptRight": 15,
+ "leadRightFirst": 48,
+ "leadRightSecond": 42,
+ "toRight": 10,
+ "toWrong": 16,
+ "leadDeclined": 64,
+ "picks": {
+  "llama3.2-1b": {
+   "picked": 80,
+   "right": 6,
+   "declined": 106
+  },
+  "triage-1b": {
+   "picked": 0,
+   "right": 0,
+   "declined": 186
+  },
+  "review-1b": {
+   "picked": 13,
+   "right": 0,
+   "declined": 173
+  },
+  "qwen2.5-7b": {
+   "picked": 77,
+   "right": 16,
+   "declined": 109
+  },
+  "qwen2.5-14b": {
+   "picked": 67,
+   "right": 19,
+   "declined": 119
+  },
+  "gemma3-12b": {
+   "picked": 186,
+   "right": 50,
+   "declined": 0
+  }
+ }
+}

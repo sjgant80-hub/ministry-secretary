@@ -10,7 +10,7 @@ const and = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs[xs.
 // the four lines that say what the sealed sitting showed, each count read from the run by the claims kernel
 function lines() {
   const m = S.run ? CLAIMS.measure(S.run) : null;
-  if (!m || m.open > 0) return ['That is the idea. It is not proved yet. The nine tests were written down before any fresh question was asked. You can try the room below.',
+  if (!m) return ['That is the idea. It is not proved yet. The nine tests were written down before any fresh question was asked. You can try the room below.',
     'Nothing yet. The rule is built and tested. The nine tests on fresh questions have not been run. A test that fails will stay here, in red.',
     'When the sealed sitting is on file, this line says what its numbers mean.', 'Until then, there is nothing to read here.'];
   const pass = S.verdicts.filter((v) => v.pass === true).length, fail = S.verdicts.filter((v) => v.pass === false).map((v) => v.id);
@@ -57,26 +57,32 @@ function rejudge() {
 // The room, tried here: the same rule (src/secretary.mjs) rules on four minds of three houses. Mind 3 leads.
 const ROOM = [['m1', 'Mind 1', 'A'], ['m2', 'Mind 2', 'A'], ['m3', 'Mind 3', 'B'], ['m4', 'Mind 4', 'C']];
 const LEAD = 'Mind 3';
-const CASES = { once: [['Paris', 'Paris', 'Paris', 'Lyon'], ['', '', '', '']], turn: [['Lyon', 'Lyon', 'Rome', 'Paris'], ['Paris', 'Paris', 'Paris', 'Paris']], split: [['Lyon', 'Rome', 'Paris', 'Nice'], ["I can't tell", 'Rome', 'Paris', 'Nice']], plant: [['Paris', 'Paris', 'Rome', 'Lyon'], ['Paris', 'Paris', 'Rome', 'Lyon']] };
+const CASES = { once: ['Paris', 'Paris', 'Paris', 'Lyon'], alone: ['Lyon', 'Nice', 'Rome', 'Paris'], against: ['Paris', 'Paris', 'Rome', 'Paris'], plant: ['Paris', 'Paris', 'Rome', 'Lyon'] };
 function hearThem() {
-  const minds = ROOM.map(([, name, house]) => ({ name, house })), a = ROOM.map(([id]) => $(`${id}a`).value), b = ROOM.map(([id]) => $(`${id}b`).value);
-  const one = SECRETARY.first(minds, a, LEAD), r = SECRETARY.rule(minds, LEAD, a, b), shown = one.candidates.map((c) => `“${c.text}”`).join(', ');
-  const router = one.leadWord ? ` A router would have handed over the lead's first answer, “${one.leadWord}”.` : ' The lead gave no answer, so a router would have had nothing to hand over.';
-  const line = r.kept && r.round === 1 ? `<span class="pass">Kept at once: “${esc(r.answer)}”.</span> The lead gave it, and one more house gave it too. No second round was needed.`
-    : r.kept ? `<span class="pass">Kept after the second round: “${esc(r.answer)}”.</span> The room was shown ${esc(shown)}. The lead picked it, and one more house did too.${esc(router)}`
-      : `<span class="fail">Flagged.</span> The room was shown ${esc(shown || 'nothing, for nobody answered')}. The lead and a second house did not agree, so the Ministry says it cannot tell.${esc(router)}`;
-  $('hearOut').innerHTML = line;
+  const minds = ROOM.map(([, name, house]) => ({ name, house })), a = ROOM.map(([id]) => $(`${id}a`).value);
+  const one = SECRETARY.first(minds, a, LEAD), r = SECRETARY.rule(minds, LEAD, a);
+  const router = one.leadWord ? ` A router would have handed over the lead's answer, “${one.leadWord}”.` : ' A router would have had nothing to hand over.';
+  const why = one.leadWord === '' ? 'The lead gave no answer.'
+    : one.hearing.verdict === 'bonded' ? `The lead said “${one.leadWord}”, and no second house gave it. Two other houses agreed on “${one.hearing.answer}”, but the room cannot make a fact against the lead.`
+      : `The lead said “${one.leadWord}”, and no second house gave it.`;
+  $('hearOut').innerHTML = r.kept ? `<span class="pass">Kept: “${esc(r.answer)}”.</span> The lead gave it, and ${r.houses} houses gave it in all.`
+    : `<span class="fail">Flagged.</span> ${esc(why)} So the Ministry says it cannot tell.${esc(router)}`;
 }
-const pick = (kind) => () => { ROOM.forEach(([id], i) => { $(`${id}a`).value = CASES[kind][0][i]; $(`${id}b`).value = CASES[kind][1][i]; }); hearThem(); };
+const pick = (kind) => () => { ROOM.forEach(([id], i) => { $(`${id}a`).value = CASES[kind][i]; }); hearThem(); };
+// the second round that was tried on the practice questions and taken out: its counts, as recorded (data/tried.json)
+const triedLine = (t) => (t && Number.isInteger(t.kept) && t.kept > 0 && Number.isInteger(t.keptRight) && Number.isInteger(t.toRight) && Number.isInteger(t.toWrong) && Number.isInteger(t.held)
+  ? `It was tried on the practice questions before the seal, on ${t.held} of them. It kept ${t.kept} answers, and only ${t.keptRight} were right. The lead changed a right answer to a wrong one ${t.toWrong} times, and a wrong one to the right one ${t.toRight} times.`
+  : 'It was tried on the practice questions before the seal. Its record is not on file here.');
 const ready = (async () => {
   const published = await getJSON('data/published.json');
   S.run = published && published.run ? await getJSON('data/run.json') : null;   // asked for only when it is on file
   render();
+  $('triedLine').textContent = triedLine(await getJSON('data/tried.json'));
   $('rejudge').addEventListener('click', rejudge);
   $('hear').addEventListener('click', hearThem);
   $('caseOnce').addEventListener('click', pick('once'));
-  $('caseTurn').addEventListener('click', pick('turn'));
-  $('caseSplit').addEventListener('click', pick('split'));
+  $('caseAlone').addEventListener('click', pick('alone'));
+  $('caseAgainst').addEventListener('click', pick('against'));
   $('casePlant').addEventListener('click', pick('plant'));
   S.crystal = CRYSTAL.mount($('crystal'), { energy: 0.9 });
   if (S.crystal) { render(); S.crystal.onHover((i) => { const v = S.verdicts[i]; if (v) $('facet').innerHTML = `<b>${v.id} ${esc(v.name)}</b> · ${v.pass === true ? 'pass' : v.pass === false ? 'FAIL, kept' : 'sealing now'} · ${esc(v.result)}`; }); HOUSE.bindScroll(S.crystal, 0.9); }

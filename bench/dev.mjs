@@ -1,12 +1,15 @@
-// bench/dev.mjs — the DEV sitting: the Constitution's first trial, heard again with a second round.
-// Round 1 is not asked again: it is every mind's plain answer already published in ministry-constitution
+// bench/dev.mjs — the DEV sitting: the Constitution's first trial, read again by the Secretary's rule.
+// No model is asked here. Each mind's answers are its plain answers already published in ministry-constitution
 // (data/minds/*.json), or, for a mind that was not in that trial, its late sitting of the same questions
-// (bench/late.mjs, data/late/). The survey of that trial is the gate's only training (data/survey.json). Round 2 is asked here.
-// The dev sitting is where the Secretary's rule and the pass marks are settled. It is never a claim: the claims are
+// (bench/late.mjs, data/late/). The survey of that trial is the gate's only training (data/survey.json).
+// The dev sitting is where the Secretary's rule and the pass marks were settled. It is never a claim: the claims are
 // ruled on fresh questions only (bench/fresh.mjs), asked after the seal.
-//   node bench/dev.mjs <the ministry-constitution folder>        writes data/survey.json and data/dev.json
-//   DEV_LIMIT=n   a smoke test: only the first n second-round questions, nothing written
-//   STOP_AT=<ISO time>   stop cleanly at that time (the answers so far are kept; run it again to carry on)
+//
+// It also keeps the record of the second round that was tried and taken out before the seal (bench/tried.mjs): every
+// reply as it was given, and the counts (data/tried.json). Those replies were asked on 30 November and 1 December
+// 2026 by this file as it stood at commit 124bf57, and kept under bench/cache/dev. When that folder is not on the
+// machine, the replies already on file in data/dev.json are read instead. Nothing is asked again.
+//   node bench/dev.mjs <the ministry-constitution folder>     writes data/survey.json, dev.json, used.json and tried.json
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -14,14 +17,13 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import LAW from '../vendor/constitution/law.mjs';
 import S from '../src/secretary.mjs';
-import { MINDS, NEWEST, PROMPT_SECOND } from './room.mjs';
-import { askAll, fingerprints } from './ask.mjs';
+import T from './tried.mjs';
+import { MINDS, OPTIONS } from './room.mjs';
+import { fingerprints } from './ask.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), from = process.argv[2];
 if (!from || !existsSync(join(from, 'data', 'exam.json'))) { console.error('usage: node bench/dev.mjs <the ministry-constitution folder>'); process.exit(2); }
 const json = (f) => JSON.parse(readFileSync(f, 'utf8')), sha = (f) => createHash('sha256').update(readFileSync(f)).digest('hex');
-const limit = Number(process.env.DEV_LIMIT) > 0 ? Number(process.env.DEV_LIMIT) : 0;
-const stopAt = process.env.STOP_AT ? new Date(process.env.STOP_AT) : undefined;
 
 // a mind's sitting of the first trial: the trial's own record, or, for a mind that was not in that trial, its late
 // sitting of the same survey and questions (bench/late.mjs, data/late/)
@@ -43,33 +45,35 @@ const rates = Object.fromEntries(MINDS.map((m) => [m.name, sittings[m.name].surv
 const minds = MINDS.map((m) => ({ name: m.name, house: m.house, fingerprint: now[m.name] }));
 const questions = exam.exam.map((q) => ({ id: q.id, portfolio: q.portfolio, prompt: q.prompt, gold: q.answer, outputs: MINDS.map((m) => sittings[m.name].plain[q.id].output) }));
 
-// the second round of a room (the minds at these places in MINDS): every question its first round did not settle,
-// and every mind of that room. Gives, for a question, its replies: null when the first round settled it, and nothing
-// said by anyone when nobody had answered (there is nothing to list, so nothing is asked).
-const roundTwo = async (label, at) => {
-  const room = at.map((i) => minds[i]), roomRates = Object.fromEntries(room.map((m) => [m.name, rates[m.name]]));
-  const one = (q) => S.first(room, at.map((i) => q.outputs[i]), S.leadOf(roomRates, q.portfolio));
-  let open = questions.map((q) => ({ q, one: one(q) })).filter((x) => !x.one.settled && x.one.candidates.length > 0);
-  if (limit) open = open.slice(0, limit);
-  const jobs = open.flatMap((x) => room.map((m) => ({ mind: m.name, key: `${x.q.id}|${m.name}`, prompt: PROMPT_SECOND(x.q, x.one.candidates, LAW.LAW.refusal) })));
-  console.log(`${label}: ${questions.length} questions, ${open.length} to a second round, ${jobs.length} prompts`);
-  const replies = await askAll(label, jobs, { stopAt }), asked = new Map(open.map((x) => [x.q.id, room.map((m) => replies.get(`${x.q.id}|${m.name}`))]));
-  return { open, room, of: (q) => asked.get(q.id) || (one(q).settled ? null : room.map(() => '')) };
-};
-const all = await roundTwo('dev round 2', MINDS.map((_, i) => i));
-if (limit) {
-  for (const { q, one } of all.open) console.log(JSON.stringify({ q: q.prompt, gold: q.gold, list: one.candidates.map((c) => c.text), replies: all.of(q) }));
-  process.exit(0);
+// the second round that was tried: its replies as they were given, from the cache of the runs that asked them, or
+// from the record already on file. A question whose replies are not all there is not counted, and it is said.
+const devFile = join(ROOT, 'data', 'dev.json'), onFile = existsSync(devFile) ? (json(devFile).tried || {}).replies || {} : {};
+const cache = Object.fromEntries(MINDS.map((m) => { const f = join(ROOT, 'bench', 'cache', 'dev', `${m.name}.json`); return [m.name, existsSync(f) ? json(f) : {}]; }));
+const key = (m, prompt) => createHash('sha1').update(m.tag + '\u0000' + JSON.stringify(OPTIONS) + '\u0000' + prompt).digest('hex');
+const replies = {}, missing = [];
+let went = 0;
+for (const q of questions) {
+  const lead = S.leadOf(rates, q.portfolio), cands = T.candidates(minds, q.outputs);
+  if (S.first(minds, q.outputs, lead).settled || cands.length === 0) continue;       // settled at once, or nobody answered: the round was not held
+  went++;
+  const prompt = T.PROMPT_SECOND(q, cands, LAW.LAW.refusal), got = MINDS.map((m) => cache[m.name][key(m, prompt)]);
+  if (got.every((r) => typeof r === 'string')) replies[q.id] = got;
+  else if (Array.isArray(onFile[q.id]) && onFile[q.id].length === MINDS.length) replies[q.id] = onFile[q.id];
+  else missing.push(q.id);
 }
-// the same sitting without the newest house: the same first answers, and a second round of its own
-const fewer = await roundTwo('dev round 2, without the newest house', MINDS.map((m, i) => (m.house === NEWEST ? -1 : i)).filter((i) => i >= 0));
-const asked = new Set(all.open.map((x) => x.q.id));
-const out = { v: 'ministry-secretary-sitting/1', kind: 'dev', law: LAW.VERSION, source, minds, rates,
-  questions: questions.map((q) => ({ id: q.id, portfolio: q.portfolio, gold: q.gold, outputs: q.outputs, replies: all.of(q), planted: null })),
-  without: { house: NEWEST, replies: Object.fromEntries(questions.map((q) => [q.id, fewer.of(q)])) } };
+const counts = T.counts(minds, rates, questions.map((q) => ({ ...q, replies: replies[q.id] || null })));
+const tried = { note: 'the second round that was tried on the dev sitting and taken out before the seal (bench/tried.mjs): every mind was shown the answers given and picked one. Asked on 30 November and 1 December 2026 by bench/dev.mjs as it stood at commit 124bf57. Not part of the rule; no claim rests on it.',
+  options: OPTIONS, went, missing, replies };
+
+const out = { v: 'ministry-secretary-sitting/2', kind: 'dev', law: LAW.VERSION, source, minds, rates,
+  questions: questions.map((q) => ({ id: q.id, portfolio: q.portfolio, gold: q.gold, outputs: q.outputs, planted: null })), tried };
 writeFileSync(join(ROOT, 'data', 'survey.json'), JSON.stringify({ v: 'ministry-secretary-survey/1', note: 'each mind\'s right answers on the survey of the Constitution\'s first trial: the only thing the gate is trained on. A mind named in source.late was not in that trial: it sat the same survey here, with the same prompt and settings (data/late/)', source, rates }, null, 1) + '\n');
-writeFileSync(join(ROOT, 'data', 'dev.json'), JSON.stringify(out, null, 1) + '\n');
+writeFileSync(devFile, JSON.stringify(out, null, 1) + '\n');
 // what the first trial used: its portfolios, and the id of every question it asked. The sealed sitting asks none of them.
 writeFileSync(join(ROOT, 'data', 'used.json'), JSON.stringify({ v: 'ministry-secretary-used/1', note: 'the portfolios of the Constitution\'s first trial and every question it asked; the sealed sitting asks none of these', source,
   portfolios: exam.portfolios, survey: exam.survey.map((q) => q.id), exam: exam.exam.map((q) => q.id) }, null, 1) + '\n');
-console.log(`written data/survey.json and data/dev.json (${asked.size} questions went to a second round; ${fewer.open.length} without the newest house)`);
+// the counts of the retired round, small enough for the page to read
+writeFileSync(join(ROOT, 'data', 'tried.json'), JSON.stringify({ v: 'ministry-secretary-tried/1', note: 'the second round that was tried on the dev sitting and taken out before the seal: how it did on the questions it was held on. Counted by bench/tried.mjs from data/dev.json. Never a claim.',
+  questions: questions.length, went, missing: missing.length, ...counts }, null, 1) + '\n');
+console.log(`written data/survey.json, data/dev.json, data/used.json and data/tried.json`);
+console.log(`the retired second round: ${went} questions went to it; ${counts.held} are on file${missing.length ? `; NOT on file: ${missing.length}` : ''}; it kept ${counts.kept}, ${counts.keptRight} of them right; the lead changed wrong to right ${counts.toRight} times and right to wrong ${counts.toWrong} times`);

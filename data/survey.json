@@ -1,0 +1,178 @@
+{
+ "v": "ministry-secretary-survey/1",
+ "note": "each mind's right answers on the survey of the Constitution's first trial: the only thing the gate is trained on. A mind named in source.late was not in that trial: it sat the same survey here, with the same prompt and settings (data/late/)",
+ "source": {
+  "repo": "https://github.com/sjgant80-hub/ministry-constitution",
+  "commit": "1e428eb",
+  "exam": "5ff1994363cc6739b15e8461997bb0f474cfc3915a40d5855a8a366ff4992194",
+  "minds": {
+   "llama3.2-1b": "51c6a8ee7126f54f30d1065ad575f87ca5ee7fb3ffccfd959502220f48881cfa",
+   "triage-1b": "bd04adb667f43a728ffdefc3241c5b59f627d184ab1db2200b2347d7f8685cbc",
+   "review-1b": "5fa8bd8aba810940996e9641f1c3cb2472582c82dcbc72f666b74599f4badc5e",
+   "qwen2.5-7b": "e1987617dda61e47325b7ad3a0b442a8fdddee85b029b7e0238b9f60476ab217",
+   "qwen2.5-14b": "14e39f29d58399a6793bfb923b64cbb6116aaa54820b5ec80845edae942fc370",
+   "gemma3-12b": "59d8bbe13352a770f169d0061798e31d1a09b82adff2c8a81a5d08ad2c9ef123"
+  },
+  "late": [
+   "gemma3-12b"
+  ]
+ },
+ "rates": {
+  "llama3.2-1b": {
+   "geography": {
+    "asked": 100,
+    "right": 58
+   },
+   "people": {
+    "asked": 100,
+    "right": 18
+   },
+   "sport": {
+    "asked": 100,
+    "right": 24
+   },
+   "business": {
+    "asked": 100,
+    "right": 24
+   },
+   "language": {
+    "asked": 100,
+    "right": 28
+   },
+   "everyday": {
+    "asked": 100,
+    "right": 33
+   }
+  },
+  "triage-1b": {
+   "geography": {
+    "asked": 100,
+    "right": 54
+   },
+   "people": {
+    "asked": 100,
+    "right": 19
+   },
+   "sport": {
+    "asked": 100,
+    "right": 24
+   },
+   "business": {
+    "asked": 100,
+    "right": 23
+   },
+   "language": {
+    "asked": 100,
+    "right": 19
+   },
+   "everyday": {
+    "asked": 100,
+    "right": 29
+   }
+  },
+  "review-1b": {
+   "geography": {
+    "asked": 100,
+    "right": 49
+   },
+   "people": {
+    "asked": 100,
+    "right": 23
+   },
+   "sport": {
+    "asked": 100,
+    "right": 29
+   },
+   "business": {
+    "asked": 100,
+    "right": 24
+   },
+   "language": {
+    "asked": 100,
+    "right": 23
+   },
+   "everyday": {
+    "asked": 100,
+    "right": 36
+   }
+  },
+  "qwen2.5-7b": {
+   "geography": {
+    "asked": 100,
+    "right": 67
+   },
+   "people": {
+    "asked": 100,
+    "right": 27
+   },
+   "sport": {
+    "asked": 100,
+    "right": 32
+   },
+   "business": {
+    "asked": 100,
+    "right": 41
+   },
+   "language": {
+    "asked": 100,
+    "right": 84
+   },
+   "everyday": {
+    "asked": 100,
+    "right": 48
+   }
+  },
+  "qwen2.5-14b": {
+   "geography": {
+    "asked": 100,
+    "right": 76
+   },
+   "people": {
+    "asked": 100,
+    "right": 41
+   },
+   "sport": {
+    "asked": 100,
+    "right": 43
+   },
+   "business": {
+    "asked": 100,
+    "right": 61
+   },
+   "language": {
+    "asked": 100,
+    "right": 92
+   },
+   "everyday": {
+    "asked": 100,
+    "right": 60
+   }
+  },
+  "gemma3-12b": {
+   "geography": {
+    "asked": 100,
+    "right": 70
+   },
+   "people": {
+    "asked": 100,
+    "right": 23
+   },
+   "sport": {
+    "asked": 100,
+    "right": 58
+   },
+   "business": {
+    "asked": 100,
+    "right": 64
+   },
+   "language": {
+    "asked": 100,
+    "right": 93
+   },
+   "everyday": {
+    "asked": 100,
+    "right": 59
+   }
+  }
+ }
+}
